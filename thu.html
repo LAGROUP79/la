@@ -3773,6 +3773,7 @@ function veTeam(r) {
 
 var HS = null, HS_ID = '', NS = null, NS_THANG = '';
 var LG_TT = { NHAP: 'Nháp', CHOT: 'Đã chốt', GUI: 'Đã gửi nhân viên' };
+var LG_CD_TU = '2026-11';
 function chipTT(tt) { return tt === 'Đồng ý' || tt === 'Đang làm' ? 'giao' : tt === 'Từ chối' || tt === 'Đã huỷ' || tt === 'Đã nghỉ việc' ? 'huy' : 'cho'; }
 function opt(v, chon) { return '<option' + (v === chon ? ' selected' : '') + '>' + e(v) + '</option>'; }
 function docTep(f, xong) {
@@ -3795,8 +3796,8 @@ function xemTep(id, ten) {
 function bangPhieuLuong(l) {
   function d(nhan, so, tru) { return so ? '<tr><td>' + nhan + '</td><td class="s">' + (tru ? '− ' : '') + tien(so) + 'đ</td></tr>' : ''; }
   return '<table><tr><td>Ngày công</td><td class="s">' + soSL(l.cong) + '/' + l.congChuan + (l.tre ? ' · trễ ' + l.tre : '') + (l.dotXuat ? ' · nghỉ ĐX ' + soSL(l.dotXuat) : '') + '</td></tr>' +
-    d('Lương cứng', l.luong) + d('Lương theo công', l.luongCong) + d('Thưởng đủ công', l.tDuCong) + d('Thưởng không nghỉ đột xuất', l.tKhongDX) + d('Thưởng doanh số', l.tDoanhSo) +
-    d('Phụ cấp, trợ cấp', l.phuCap) + d('Thưởng khác (kỷ luật, KPI…)', l.tKhac) + d('Khấu trừ - kỷ luật', l.khauTru, 1) + d('Tạm ứng', l.tamUng, 1) +
+    d('Lương cứng', l.luong) + d('Lương theo công', l.luongCong) + d('Thưởng đủ công', l.tDuCong) + d('Thưởng không nghỉ đột xuất', l.tKhongDX) + d('Thưởng chấm điểm tháng', l.tChamDiem) +
+    d('Thưởng doanh số', l.tDoanhSo) + d('Phụ cấp, trợ cấp', l.phuCap) + d(l.thang >= LG_CD_TU ? 'Thưởng khác (KPI…)' : 'Thưởng khác (kỷ luật, KPI…)', l.tKhac) + d('Khấu trừ - kỷ luật', l.khauTru, 1) + d('Tạm ứng', l.tamUng, 1) +
     '<tr class="cong"><td>THỰC LĨNH</td><td class="s">' + tien(l.thucLinh) + 'đ</td></tr>' + (l.ghiChu ? '<tr><td colspan="2" class="muted">' + e(l.ghiChu) + '</td></tr>' : '') + '</table>';
 }
 function moPhieuCong(id, thang) {
@@ -3991,37 +3992,36 @@ function veNsLuong(r) {
   var h = quayLai() + '<h2 class="tieude">Bảng lương</h2><div class="the"><div class="luoi2"><div><label style="margin-top:0">Tháng</label><input type="month" id="nsThang" value="' + e(r.thang) + '"></div>' +
     '<div><small class="muted">Tổng thực lĩnh</small><br><b style="font-size:20px;color:var(--xanh)">' + tien(r.tong) + 'đ</b><br>' +
     (tt ? '<span class="chip ' + (tt === LG_TT.NHAP ? 'cho' : tt === LG_TT.CHOT ? 'gui' : 'giao') + '">' + e(tt) + '</span>' : '<span class="muted">Chưa tính</span>') + '</div></div>' +
-    '<p class="muted">Lương theo công = lương cứng ÷ ' + r.cfg.congChuan + ' × ngày công. Thưởng đủ công ' + tien(r.cfg.thuongDuCong) + 'đ (đủ ngày làm, không đi trễ) và thưởng không nghỉ đột xuất ' + tien(r.cfg.thuongKhongDX) +
-    'đ lấy theo cài đặt chấm công. Thưởng doanh số = tổng thưởng các đơn trong tháng. Phụ cấp, thưởng khác, khấu trừ, tạm ứng: bấm tên để nhập. Nhân viên chỉ thấy phiếu lương sau khi bấm "Gửi phiếu lương".</p><div class="hang">' +
+    '<p class="muted">Lương theo công = lương cứng ÷ ' + r.cfg.congChuan + ' × ngày công. ' +
+    (r.thang >= LG_CD_TU ? 'Thưởng tháng theo Bảng chấm điểm & thưởng đã chốt (mục Chấm điểm & thưởng tháng), Admin chốt bảng điểm là bảng lương Nháp tự cập nhật; không còn thưởng đủ công, thưởng không nghỉ đột xuất. '
+      : 'Thưởng đủ công ' + tien(r.cfg.thuongDuCong) + 'đ (đủ ngày làm, không đi trễ) và thưởng không nghỉ đột xuất ' + tien(r.cfg.thuongKhongDX) + 'đ lấy theo cài đặt chấm công. ') +
+    'Thưởng doanh số = tổng thưởng các đơn trong tháng. Phụ cấp, thưởng khác, khấu trừ, tạm ứng: bấm tên để nhập. Nhân viên chỉ thấy phiếu lương sau khi bấm "Gửi phiếu lương".</p><div class="hang">' +
     (!tt || tt === LG_TT.NHAP ? '<button class="nut" data-ns="tinhluong">' + (tt ? 'Tính lại từ chấm công' : 'Tính bảng lương') + '</button>' : '') +
     (tt === LG_TT.NHAP ? '<button class="nut vang" data-nslg="' + LG_TT.CHOT + '">Chốt bảng lương</button>' : '') +
     (tt === LG_TT.CHOT ? '<button class="nut" data-nslg="' + LG_TT.GUI + '">Gửi phiếu lương cho nhân viên</button><button class="nut phu" data-nslg="' + LG_TT.NHAP + '">Mở chốt</button>' : '') +
     (tt === LG_TT.GUI ? '<button class="nut phu" data-nslg="' + LG_TT.CHOT + '">Thu hồi phiếu lương</button>' : '') + '</div></div>';
   if (r.ds.length) h += '<div class="the"><div class="cuon"><table><tr><th>Nhân viên</th><th class="s">Công</th><th class="s">Theo công</th><th class="s">Thưởng, PC</th><th class="s">Trừ</th><th class="s">Thực lĩnh</th></tr>' + r.ds.map(function (l, i) {
     cong += l.luongCong;
-    return '<tr><td><button class="lienket" data-nsluong="' + i + '">' + e(l.ten) + '</button></td><td class="s">' + soSL(l.cong) + '</td><td class="s">' + tien(l.luongCong) + '</td><td class="s">' + tien(l.tDuCong + l.tKhongDX + l.tDoanhSo + l.phuCap + l.tKhac) +
+    return '<tr><td><button class="lienket" data-nsluong="' + i + '">' + e(l.ten) + '</button></td><td class="s">' + soSL(l.cong) + '</td><td class="s">' + tien(l.luongCong) + '</td><td class="s">' + tien(l.tDuCong + l.tKhongDX + (l.tChamDiem || 0) + l.tDoanhSo + l.phuCap + l.tKhac) +
       '</td><td class="s">' + tien(l.khauTru + l.tamUng) + '</td><td class="s"><b>' + tien(l.thucLinh) + '</b></td></tr>';
   }).join('') + '<tr class="cong"><td>Tổng</td><td></td><td class="s">' + tien(cong) + '</td><td></td><td></td><td class="s">' + tien(r.tong) + '</td></tr></table></div></div>';
   $('noiDung').innerHTML = h;
   $('nsThang').onchange = function () { napNsLuong(this.value); };
 }
 function moDongLuong(l) {
-  var sua = l.tt === LG_TT.NHAP, cd = ((NS && NS.cd) || {})[l.id];
+  var sua = l.tt === LG_TT.NHAP, cd = ((NS && NS.cd) || {})[l.id], moiCach = l.thang >= LG_CD_TU, tay = (l.ghiChu || '').indexOf('gồm thưởng chấm điểm') >= 0;
+  var cdTien = cd && cd.tt !== 'Nháp' && cd.xet ? cd.tien : 0;
   function o(k, nhan) { return '<div><label>' + nhan + '</label><input data-lg="' + k + '" data-k="1" inputmode="numeric" value="' + (l[k] ? tien(l[k]) : '') + '"></div>'; }
   moHop('<h3 style="margin:0 0 4px;color:var(--xanh)">Phiếu lương · ' + e(l.ten) + '</h3><div class="muted">Tháng ' + l.thang.slice(5) + '/' + l.thang.slice(0, 4) + ' · ' + e(l.tt) + '</div>' + bangPhieuLuong(l) +
-    (cd ? '<div style="background:#FFF8E6;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px">📊 Thưởng chấm điểm tháng: <b>' + (cd.xet ? tien(cd.tien) + 'đ (' + soSL(cd.tyLe) + '%)' : 'không xét (0đ)') + '</b> · ' + e(cd.tt) +
-      (sua && cd.tt !== 'Nháp' ? '<br><button class="nut nho phu" id="lgCd" style="width:auto;margin-top:6px">Điền vào ô Thưởng khác</button>' : cd.tt === 'Nháp' ? ' <span class="muted">(bảng điểm chưa chốt)</span>' : '') + '</div>' : '') +
-    (sua ? '<div class="luoi2">' + o('phuCap', 'Phụ cấp, trợ cấp (xăng xe…)') + o('tKhac', 'Thưởng khác (kỷ luật, KPI…)') + o('khauTru', 'Khấu trừ - kỷ luật') + o('tamUng', 'Tạm ứng') + '</div><label>Ghi chú trên phiếu</label><input id="lgGc" value="' + e(l.ghiChu) + '">' :
+    (cd && moiCach ? '<div style="background:#FFF8E6;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px">📊 Bảng chấm điểm tháng: <b>' + (cd.xet ? tien(cd.tien) + 'đ (' + soSL(cd.tyLe) + '%)' : 'không xét (0đ)') + '</b> · ' + e(cd.tt) +
+      (cd.tt === 'Nháp' ? '<br><span class="muted">Bảng điểm chưa chốt nên chưa tính vào lương. Admin chốt bảng điểm là phiếu lương Nháp tự cập nhật.</span>'
+        : tay ? '<br><span class="muted">Đã cộng tay vào ô Thưởng khác (xem ghi chú phiếu).</span>'
+        : (l.tChamDiem || 0) !== cdTien ? '<br><span class="muted">Số trên phiếu chưa khớp bảng điểm: ' + (sua ? 'bấm "Tính lại từ chấm công".' : 'mở chốt bảng lương rồi bấm "Tính lại từ chấm công".') + '</span>'
+        : ' · đã tính vào lương') + '</div>' : '') +
+    (sua ? '<div class="luoi2">' + o('phuCap', 'Phụ cấp, trợ cấp (xăng xe…)') + o('tKhac', moiCach ? 'Thưởng khác (KPI…)' : 'Thưởng khác (kỷ luật, KPI…)') + o('khauTru', 'Khấu trừ - kỷ luật') + o('tamUng', 'Tạm ứng') + '</div><label>Ghi chú trên phiếu</label><input id="lgGc" value="' + e(l.ghiChu) + '">' :
       '<p class="muted">Bảng lương đã chốt. Muốn sửa thì bấm "Mở chốt".</p>') +
     '<div class="hang" style="margin-top:12px"><button class="nut phu" id="lgHuy">Đóng</button>' + (sua ? '<button class="nut" id="lgLuu">Lưu</button>' : '') + '</div>');
   $('lgHuy').onclick = dongHop;
-  if ($('lgCd')) $('lgCd').onclick = function () {
-    var i = document.querySelector('[data-lg="tKhac"]'), cu = docTien(i.value), moi = cd.xet ? cd.tien : 0, g = $('lgGc'), daCo = !!g && g.value.indexOf('chấm điểm') >= 0;
-    if (daCo && !confirm('Ghi chú phiếu đã có thưởng chấm điểm. Vẫn cộng thêm ' + tien(moi) + 'đ vào Thưởng khác?')) return;
-    if (cu && !daCo && !confirm('Ô Thưởng khác đang có ' + tien(cu) + 'đ (VD thưởng KPI). Cộng thêm thưởng chấm điểm ' + tien(moi) + 'đ, thành ' + tien(cu + moi) + 'đ?')) return;
-    i.value = cu + moi ? tien(cu + moi) : ''; if (g && !daCo) g.value = (g.value ? g.value + ' · ' : '') + 'Thưởng khác gồm thưởng chấm điểm tháng ' + tien(moi) + 'đ';
-    bao('Đã cộng vào ô Thưởng khác. Bấm Lưu để ghi vào phiếu lương.');
-  };
   if (sua) $('lgLuu').onclick = function () {
     var d = { ghiChu: $('lgGc').value }; document.querySelectorAll('[data-lg]').forEach(function (i) { d[i.dataset.lg] = docTien(i.value); });
     goi('nsLuuDongLuong', [TK, l.thang, l.id, d], function (x) { dongHop(); veNsLuong(x.lg); bao('Đã lưu phiếu lương ' + l.ten + '.'); });
