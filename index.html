@@ -357,7 +357,7 @@ function laDau(dau, ok) {
   var ks = String(dau || '').split('#')[1]; if (!ks) return ok('');
   goi('laPhienBan', [ks.split(';').map(function (s) { return s.slice(0, s.lastIndexOf('=')); })], function (d) { ok(d || ''); }, true, function () { ok(''); });
 }
-function conDung(c) { return c && c.dau && Date.now() - (c.tai || 0) < 600000; }
+function conDung(c) { return c && c.dau && Date.now() - (c.tai || 0) < 1800000; }
 function goiNho(khoa, ham, args, ok) {
   var c = NHO[khoa], tab = TAB, phong = PHONG_HT;
   if (c) { ok(c.r, c.dau); if (Date.now() - c.t < 15000) return; }
@@ -374,11 +374,6 @@ function goiNho(khoa, ham, args, ok) {
 function goiDoc(ham, args, ok) { goiNho(ham + '|' + JSON.stringify(args.slice(1)), ham, args, ok); }
 function taiSan() {
   if (!TK || !H || !H.me) return;
-  var v = H.me.phongVao || [], a = H.me.admin;
-  if (a || v.indexOf('KHO') >= 0 || v.indexOf('TCKT') >= 0) { goiNen('chot', 'chotDuLieu', [TK]); goiNen('kho', 'khoDuLieu', [TK]); }
-  if (a || v.indexOf('TCKT') >= 0) goiNen('so|' + SB_THANG, 'ktSo', [TK, SB_THANG]);
-  if (a || v.indexOf('KD') >= 0) { if (!LOC.ky) LOC.ky = 'thang'; goiNen('don|' + JSON.stringify(LOC), 'dsDon', [TK, LOC]); goiNen('tonKho|[]', 'tonKho', [TK]); }
-  if (a) goiNen('qlPhanQuyen|[]', 'qlPhanQuyen', [TK]);
   goiNen('congViec|[]', 'congViec', [TK]);
 }
 function goiTrung(ham, taoArgs, ok) {
