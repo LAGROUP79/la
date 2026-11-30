@@ -4027,15 +4027,17 @@ function moDongLuong(l) {
   };
 }
 var CDT = null, CDT_THANG = '';
-var CDT_NHOM = [['A. Nhiệm vụ trọng tâm (số lần)', [['chatLuong', 'Lỗi chất lượng, bị phê bình, nhắc nhở'], ['cham', 'Chậm tiến độ'], ['khongHT', 'Không hoàn thành theo yêu cầu cấp trên']]],
-  ['B. Nền nếp, nội quy (số lần; ngày)', [['tre', 'Đi trễ'], ['tacPhong', 'Không đồng phục, làm việc riêng bị nhắc'], ['veSinh', 'Vệ sinh, trực nhật không đạt'], ['phep', 'Nghỉ có phép (số ngày)']]],
+var CDT_NHOM = [['A. Nhiệm vụ trọng tâm (số lần; nghỉ có phép: số ngày)', [['chatLuong', 'Lỗi chất lượng, bị phê bình, nhắc nhở'], ['cham', 'Chậm tiến độ'], ['khongHT', 'Không hoàn thành theo yêu cầu cấp trên'],
+    ['phep', 'Nghỉ có phép (số ngày) · đủ ngưỡng thì không tính điểm phần A']]],
+  ['B. Nền nếp, nội quy (số lần)', [['tre', 'Đi trễ'], ['tacPhong', 'Không đồng phục, làm việc riêng bị nhắc'], ['veSinh', 'Vệ sinh, trực nhật không đạt']]],
   ['C. Điểm cộng (số lần)', [['themGio', 'Làm thêm giờ, đẩy tiến độ vào giờ nghỉ, ngày nghỉ (đã hoàn thành)'], ['sangKien', 'Sáng kiến, cải tiến có hiệu quả']]],
   ['Không xét thưởng', [['khongPhep', 'Nghỉ không phép (số ngày)'], ['khongChapHanh', 'Không chấp hành điều hành hợp lý của cấp trên (số lần)']]]];
 var CDT_CO_TRU = ['chatLuong', 'cham', 'khongHT', 'tre', 'tacPhong', 'veSinh', 'themGio', 'sangKien', 'khongPhep', 'khongChapHanh'];
 var CDT_QT_NHAN = [['diemA', 'A · điểm tối đa'], ['truChatLuong', 'A · trừ mỗi lần lỗi chất lượng, bị phê bình, nhắc nhở'], ['truCham', 'A · trừ mỗi lần chậm tiến độ'],
-  ['truKhongHT', 'A · trừ mỗi lần không hoàn thành theo yêu cầu'], ['diemB', 'B · điểm tối đa'], ['truTacPhong', 'B · trừ mỗi lần đi trễ, không đồng phục, làm việc riêng'],
+  ['truKhongHT', 'A · trừ mỗi lần không hoàn thành theo yêu cầu'], ['loaiPhep', 'A · nghỉ có phép từ … ngày thì không tính điểm phần A (A = 0)'],
+  ['diemB', 'B · điểm tối đa'], ['truTacPhong', 'B · trừ mỗi lần đi trễ, không đồng phục, làm việc riêng'],
   ['truVeSinh', 'B · trừ mỗi lần vệ sinh, trực nhật không đạt'], ['congThemGio', 'C · cộng mỗi lần làm thêm giờ, đẩy tiến độ'], ['congSangKien', 'C · cộng mỗi sáng kiến, cải tiến'],
-  ['loaiTre', 'Không xét khi đi trễ từ … lần'], ['loaiPheBinh', 'Không xét khi bị phê bình, nhắc nhở từ … lần'], ['loaiPhep', 'Không xét khi nghỉ có phép từ … ngày'],
+  ['loaiTre', 'Không xét khi đi trễ từ … lần'], ['loaiPheBinh', 'Không xét khi bị phê bình, nhắc nhở từ … lần'],
   ['loaiKhongPhep', 'Không xét khi nghỉ không phép từ … ngày'], ['loaiKhongChapHanh', 'Không xét khi không chấp hành điều hành từ … lần'],
   ['tran', 'Trần tỷ lệ thưởng (%)'], ['mucCoSo', 'Mức thưởng cơ sở (đ, ứng với 100%)']];
 function cdtThangMd() {
@@ -4046,25 +4048,27 @@ function cdtThangMd() {
 function cdtTinh(s, q) {
   function n(k) { return Math.max(0, Number((s || {})[k]) || 0); }
   function loai(k, ng) { return ng > 0 && n(k) >= ng; }
-  var A = Math.max(0, q.diemA - n('chatLuong') * q.truChatLuong - n('cham') * q.truCham - n('khongHT') * q.truKhongHT);
+  var boA = loai('phep', q.loaiPhep);
+  var A = boA ? 0 : Math.max(0, q.diemA - n('chatLuong') * q.truChatLuong - n('cham') * q.truCham - n('khongHT') * q.truKhongHT);
   var B = Math.max(0, q.diemB - (n('tre') + n('tacPhong')) * q.truTacPhong - n('veSinh') * q.truVeSinh);
   var C = n('themGio') * q.congThemGio + n('sangKien') * q.congSangKien, ly = [];
   if (loai('tre', q.loaiTre)) ly.push('Đi trễ từ ' + q.loaiTre + ' lần');
   if (q.loaiKhongPhep > 0 && Math.ceil(n('khongPhep')) >= q.loaiKhongPhep) ly.push('Nghỉ không phép');
   if (loai('khongChapHanh', q.loaiKhongChapHanh)) ly.push('Không chấp hành điều hành');
   if (loai('chatLuong', q.loaiPheBinh)) ly.push('Bị phê bình, nhắc nhở từ ' + q.loaiPheBinh + ' lần');
-  if (loai('phep', q.loaiPhep)) ly.push('Nghỉ có phép từ ' + soSL(q.loaiPhep) + ' ngày');
   var xet = !ly.length, tyLe = xet ? Math.min(q.tran, (A + B) / 2 + C) : 0;
+  if (boA) ly.push('Nghỉ có phép từ ' + soSL(q.loaiPhep) + ' ngày: không tính điểm phần A');
   return { A: A, B: B, C: C, xet: xet, lyDo: ly.join('; '), tyLe: Math.round(tyLe * 100) / 100, tien: Math.round(tyLe / 100 * q.mucCoSo) };
 }
 function cdtQuyTacHtml(q, phut) {
   function dk(nhan, v, dv) { return v > 0 ? nhan + ' từ ' + soSL(v) + ' ' + dv : ''; }
-  var loai = [dk('đi trễ', q.loaiTre, 'lần'), dk('bị phê bình, nhắc nhở', q.loaiPheBinh, 'lần'), dk('nghỉ có phép', q.loaiPhep, 'ngày'),
+  var loai = [dk('đi trễ', q.loaiTre, 'lần'), dk('bị phê bình, nhắc nhở', q.loaiPheBinh, 'lần'),
     q.loaiKhongPhep > 0 && q.loaiKhongPhep <= 1 ? 'có nghỉ không phép (kể cả nửa ngày)' : dk('nghỉ không phép', q.loaiKhongPhep, 'ngày (nửa ngày tính tròn 1 ngày)'),
     dk('không chấp hành điều hành hợp lý của cấp trên', q.loaiKhongChapHanh, 'lần')].filter(Boolean);
   return '<ul style="margin:6px 0;padding-left:18px;line-height:1.6;font-size:14px">' +
     '<li><b>A. Nhiệm vụ trọng tâm</b>: tối đa ' + soSL(q.diemA) + ' điểm. Trừ ' + soSL(q.truChatLuong) + ' điểm mỗi lần lỗi chất lượng, bị phê bình, nhắc nhở; ' + soSL(q.truCham) + ' điểm mỗi lần chậm tiến độ; ' +
-      soSL(q.truKhongHT) + ' điểm mỗi lần không hoàn thành theo yêu cầu cấp trên. Không dưới 0.</li>' +
+      soSL(q.truKhongHT) + ' điểm mỗi lần không hoàn thành theo yêu cầu cấp trên. Không dưới 0.' +
+      (q.loaiPhep > 0 ? ' Nghỉ có phép từ ' + soSL(q.loaiPhep) + ' ngày thì <b>không tính điểm phần A</b> (A = 0), vẫn xét thưởng theo B và C.' : '') + '</li>' +
     '<li><b>B. Nền nếp, nội quy</b>: tối đa ' + soSL(q.diemB) + ' điểm. Trừ ' + soSL(q.truTacPhong) + ' điểm mỗi lần đi trễ quá ' + (phut || 15) + ' phút, không đồng phục, làm việc riêng bị nhắc; ' +
       soSL(q.truVeSinh) + ' điểm mỗi lần vệ sinh, trực nhật không đạt. Không dưới 0.</li>' +
     '<li><b>C. Điểm cộng</b>: +' + soSL(q.congThemGio) + ' mỗi lần làm thêm giờ, đẩy tiến độ vào giờ nghỉ, ngày nghỉ (đã hoàn thành); +' + soSL(q.congSangKien) + ' mỗi sáng kiến, cải tiến có hiệu quả.</li>' +
@@ -4074,7 +4078,8 @@ function cdtQuyTacHtml(q, phut) {
 }
 function cdtKqDong(k) {
   return 'Điểm A <b>' + soSL(k.A) + '</b> · B <b>' + soSL(k.B) + '</b> · C <b>+' + soSL(k.C) + '</b> → ' +
-    (k.xet ? '<b style="color:#006B3F">' + soSL(k.tyLe) + '% · ' + tien(k.tien) + 'đ</b>' : '<b style="color:#B42318">Không xét thưởng</b> <span class="muted">(' + e(k.lyDo) + ')</span>');
+    (k.xet ? '<b style="color:#006B3F">' + soSL(k.tyLe) + '% · ' + tien(k.tien) + 'đ</b>' + (k.lyDo ? ' <span class="muted">(' + e(k.lyDo) + ')</span>' : '')
+      : '<b style="color:#B42318">Không xét thưởng</b> <span class="muted">(' + e(k.lyDo) + ')</span>');
 }
 function cdtPhieuHtml(c) {
   var nhan = { chatLuong: 'Lỗi chất lượng, bị phê bình, nhắc nhở', cham: 'Chậm tiến độ', khongHT: 'Không hoàn thành theo yêu cầu cấp trên', tre: 'Đi trễ', tacPhong: 'Không đồng phục, làm việc riêng bị nhắc',
@@ -4083,7 +4088,7 @@ function cdtPhieuHtml(c) {
   return '<table><tr><td>Điểm A · nhiệm vụ trọng tâm</td><td class="s">' + soSL(c.A) + '</td></tr><tr><td>Điểm B · nền nếp, nội quy</td><td class="s">' + soSL(c.B) + '</td></tr>' +
     '<tr><td>Điểm C · điểm cộng</td><td class="s">+' + soSL(c.C) + '</td></tr>' + ct +
     '<tr class="cong"><td>' + (c.xet ? 'THƯỞNG ' + soSL(c.tyLe) + '%' : 'KHÔNG XÉT THƯỞNG') + '</td><td class="s">' + tien(c.tien) + 'đ</td></tr>' +
-    (c.xet ? '' : '<tr><td colspan="2" style="color:#B42318">' + e(c.lyDo) + '</td></tr>') +
+    (!c.lyDo ? '' : c.xet ? '<tr><td colspan="2" class="muted">' + e(c.lyDo) + '</td></tr>' : '<tr><td colspan="2" style="color:#B42318">' + e(c.lyDo) + '</td></tr>') +
     (c.ghiChu ? '<tr><td colspan="2" style="white-space:pre-wrap"><span class="muted">Ghi chú:</span> ' + e(c.ghiChu) + '</td></tr>' : '') +
     '<tr><td colspan="2" class="muted">' + (c.viTri ? e(c.viTri) + ' · ' : '') + 'người chấm: ' + e(c.nguoiCham || '—') + '</td></tr></table>';
 }
