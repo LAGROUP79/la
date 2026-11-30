@@ -3888,7 +3888,8 @@ function moTaiKhoan(nv) {
     goi('nsLuuNhanVien', [TK, { id: moi ? '' : nv.id, ten: $('tkTen').value, boPhan: $('tkBP').value, nhom: $('tkNhom').value, ma: $('tkMa').value,
       luong: xl ? $('tkLuong').value : null, dung: moi ? true : $('tkDung').checked }], function (x) {
       dongHop(); HS_ID = x.hs.nv.id; if (TAB === 'hsx') veHoSo(x.hs); else chuyenTab('hsx');
-      bao(moi ? 'Đã thêm ' + x.hs.nv.ten + ' (' + x.hs.nv.id + ').' : 'Đã lưu tài khoản.');
+      bao(moi ? 'Đã thêm ' + x.hs.nv.ten + ' (' + x.hs.nv.id + ').' : 'Đã lưu tài khoản.' + (x.bangLuong && x.bangLuong.length ? ' Bảng lương tháng ' +
+        x.bangLuong.map(function (t) { return t.slice(5) + '/' + t.slice(0, 4); }).join(', ') + ' (Nháp) đã theo lương cứng mới.' : ''));
     });
   };
 }
