@@ -4039,7 +4039,7 @@ var CDT_QT_NHAN = [['diemA', 'A · điểm tối đa'], ['truChatLuong', 'A · t
   ['truKhongHT', 'A · trừ mỗi lần không hoàn thành theo yêu cầu'], ['loaiPhep', 'A · nghỉ có phép từ … ngày thì không tính điểm phần A (A = 0)'],
   ['diemB', 'B · điểm tối đa'], ['truTacPhong', 'B · trừ mỗi lần đi trễ, không đồng phục, làm việc riêng'],
   ['truVeSinh', 'B · trừ mỗi lần vệ sinh, trực nhật không đạt'], ['congThemGio', 'C · cộng mỗi lần làm thêm giờ, đẩy tiến độ'], ['congSangKien', 'C · cộng mỗi sáng kiến, cải tiến'],
-  ['loaiTre', 'Không xét khi đi trễ từ … lần'], ['loaiPheBinh', 'Không xét khi bị phê bình, nhắc nhở từ … lần'],
+  ['loaiTre', 'Không xét khi đi trễ từ … lần'], ['loaiPheBinh', 'Không xét khi bị phê bình, nhắc nhở từ … lần'], ['loaiPhepTren', 'Không xét khi nghỉ có phép trên … ngày'],
   ['loaiKhongPhep', 'Không xét khi nghỉ không phép từ … ngày'], ['loaiKhongChapHanh', 'Không xét khi không chấp hành điều hành từ … lần'],
   ['tran', 'Trần tỷ lệ thưởng (%)'], ['mucCoSo', 'Mức thưởng cơ sở (đ, ứng với 100%)']];
 function cdtThangMd() {
@@ -4058,13 +4058,14 @@ function cdtTinh(s, q) {
   if (q.loaiKhongPhep > 0 && Math.ceil(n('khongPhep')) >= q.loaiKhongPhep) ly.push('Nghỉ không phép');
   if (loai('khongChapHanh', q.loaiKhongChapHanh)) ly.push('Không chấp hành điều hành');
   if (loai('chatLuong', q.loaiPheBinh)) ly.push('Bị phê bình, nhắc nhở từ ' + q.loaiPheBinh + ' lần');
+  if (q.loaiPhepTren > 0 && n('phep') > q.loaiPhepTren) ly.push('Nghỉ có phép trên ' + soSL(q.loaiPhepTren) + ' ngày');
   var xet = !ly.length, tyLe = xet ? Math.min(q.tran, (A + B) / 2 + C) : 0;
   if (boA) ly.push('Nghỉ có phép từ ' + soSL(q.loaiPhep) + ' ngày: không tính điểm phần A');
   return { A: A, B: B, C: C, xet: xet, lyDo: ly.join('; '), tyLe: Math.round(tyLe * 100) / 100, tien: Math.round(tyLe / 100 * q.mucCoSo) };
 }
 function cdtQuyTacHtml(q, phut) {
   function dk(nhan, v, dv) { return v > 0 ? nhan + ' từ ' + soSL(v) + ' ' + dv : ''; }
-  var loai = [dk('đi trễ', q.loaiTre, 'lần'), dk('bị phê bình, nhắc nhở', q.loaiPheBinh, 'lần'),
+  var loai = [dk('đi trễ', q.loaiTre, 'lần'), dk('bị phê bình, nhắc nhở', q.loaiPheBinh, 'lần'), q.loaiPhepTren > 0 ? 'nghỉ có phép trên ' + soSL(q.loaiPhepTren) + ' ngày' : '',
     q.loaiKhongPhep > 0 && q.loaiKhongPhep <= 1 ? 'có nghỉ không phép (kể cả nửa ngày)' : dk('nghỉ không phép', q.loaiKhongPhep, 'ngày (nửa ngày tính tròn 1 ngày)'),
     dk('không chấp hành điều hành hợp lý của cấp trên', q.loaiKhongChapHanh, 'lần')].filter(Boolean);
   return '<ul style="margin:6px 0;padding-left:18px;line-height:1.6;font-size:14px">' +
