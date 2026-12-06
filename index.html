@@ -2924,6 +2924,7 @@ function veChot() {
   if (TAB !== 'chot' && !(TAB === 'cv' && $('cvChot'))) return;
   var r = CHOT.r, cot = chotCot();
   var dem = {}; r.ds.forEach(function (x) { dem[x.tt] = (dem[x.tt] || 0) + 1; });
+  var tongDon = cot.reduce(function (a, t) { return a + (dem[t] || 0); }, 0);
   var nhung = TAB === 'cv' && $('cvChot');
   var h = (nhung ? '' : quayLai() + '<h2 class="tieude">Chốt đơn</h2>') +
     '<style>.ch-wrap{display:grid;grid-template-columns:repeat(' + cot.length + ',minmax(0,1fr));gap:8px;padding:2px 0 12px}' +
@@ -2937,7 +2938,8 @@ function veChot() {
     '<div class="the"><div class="hang" style="gap:8px;flex-wrap:wrap;align-items:end"><div style="flex:1;min-width:200px"><label for="chQ" style="margin-top:0">Tìm đơn</label><input id="chQ" value="' + e(CHOT.q) + '" placeholder="Mã đơn, tên khách, 4 số cuối SĐT, sản phẩm…"></div>' +
     (r.ghiDuyet ? '<button class="nut vang" id="chNhap" style="width:auto;padding:10px 16px">＋ Nhập đơn</button>' : '') +
     '<button class="nut phu" id="chTai" style="width:auto;padding:10px 16px">↻ Tải lại</button></div>' +
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' + cot.map(function (t) { return '<button class="ch-tag" data-chtong="' + e(t) + '" title="Xem tổng hợp đơn ' + e(t) + '" style="background:#fff;border:1px solid ' + CHOT_MAU[t][0] + ';color:' + CHOT_MAU[t][0] + ';font-size:12.5px;padding:3px 10px;cursor:pointer;font-family:inherit">' + CHOT_MAU[t][1] + ' ' + e(t) + ' · <b>' + (dem[t] || 0) + '</b> ›</button>'; }).join('') + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' + cot.map(function (t) { return '<button class="ch-tag" data-chtong="' + e(t) + '" title="Xem tổng hợp đơn ' + e(t) + '" style="background:#fff;border:1px solid ' + CHOT_MAU[t][0] + ';color:' + CHOT_MAU[t][0] + ';font-size:12.5px;padding:3px 10px;cursor:pointer;font-family:inherit">' + CHOT_MAU[t][1] + ' ' + e(t) + ' · <b>' + (dem[t] || 0) + '</b> ›</button>'; }).join('') +
+    '<button class="ch-tag" data-chtong="*" title="Xem tổng hợp cả bảng Chốt đơn" style="background:#006B3F;border:1px solid #006B3F;color:#fff;font-size:12.5px;padding:3px 10px;cursor:pointer;font-family:inherit">📊 Tất cả · <b>' + tongDon + '</b> ›</button></div>' +
     (r.xemCho ? '<p style="margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#E3F1E8;color:#006B3F;font-weight:600">👁 Chế độ <b>chỉ xem</b>: thấy đơn ở mọi bước, kể cả Chờ duyệt, để kiểm soát đơn cùng kế toán. Không hiện giá tiền, không chuyển bước, không sửa được.</p>' : '') +
     '<p class="muted" style="margin:8px 0 0">' + (r.duyet ? '<b>Chờ duyệt</b> chỉ kế toán + Admin thấy: bấm vào thẻ để nhập mã đơn rồi chọn <b>Đơn mới</b>, đơn trùng thì bấm <b>Bỏ đơn</b>. ' : '') +
     (r.ghi ? '<b>Bấm vào thẻ</b> để xem đơn và chuyển bước, hoặc kéo thẻ sang cột khác. ' : '<b>Bấm vào thẻ</b> để xem chi tiết đơn. ') + 'Bảng không hiện giá tiền, thông tin xuất HĐ. Cột Đã xuất kho chỉ giữ đơn xuất hôm nay' + (r.xuatCu ? ' (' + r.xuatCu + ' đơn xuất các ngày trước đã ẩn)' : '') + '.</p></div><div id="chDs"></div>';
@@ -3534,6 +3536,29 @@ function moTongHopChot(tt) {
   if ($('thCopy')) $('thCopy').onclick = function () { copyChu(chu); };
   $('thDong').onclick = dongHop;
 }
+function moTongHopTatCa() {
+  var r = CHOT.r, cot = chotCot(), cuoi = r.tt[r.tt.length - 1];
+  var ds = r.ds.filter(function (x) { return cot.indexOf(x.tt) >= 0; }), th = chotTongHopDs(ds);
+  var hu = function (d) { return d.reduce(function (a, x) { return a + chotTongHu(x.sp); }, 0); };
+  var buoc = cot.map(function (t) { var d = ds.filter(function (x) { return x.tt === t; }); return { t: t, n: d.length, hu: hu(d) }; }).filter(function (b) { return b.n; });
+  var tongHu = hu(ds), chua = ds.filter(function (x) { return x.tt !== cuoi; }), huChua = hu(chua);
+  var tieuDe = '📊 Tổng cả Chốt đơn · ' + ds.length + ' đơn' + (tongHu ? ' · ' + soSL(tongHu) + ' hũ' : '');
+  var chu = tieuDe.toUpperCase() + '\n\nTHEO BƯỚC:\n' + buoc.map(function (b) { return '• ' + b.t + ': ' + b.n + ' đơn' + (b.hu ? ' · ' + soSL(b.hu) + ' hũ' : ''); }).join('\n') +
+    '\n\nTỔNG HÀNG:\n' + th.sp.map(function (s) { return '• ' + s.t + ': ' + soSL(s.sl) + (s.dv ? ' ' + s.dv : '') + (s.ct ? '\n   ↳ ' + s.ct : ''); }).join('\n') + (tongHu ? '\nTỔNG: ' + soSL(tongHu) + ' hũ' : '');
+  moHop('<h3 style="margin:0;color:var(--xanh)">' + e(tieuDe) + '</h3>' +
+    (ds.length ? '<h4 style="margin:12px 0 6px">Theo từng bước</h4><div class="cuon"><table><tr><th>Bước</th><th class="s">Số đơn</th><th class="s">Hũ</th></tr>' +
+      buoc.map(function (b) { var c = CHOT_MAU[b.t] || ['#333', '']; return '<tr><td><button class="ch-tag" data-chtong="' + e(b.t) + '" title="Xem danh sách đơn ' + e(b.t) + '" style="background:#fff;border:1px solid ' + c[0] + ';color:' + c[0] + ';font-size:12.5px;padding:2px 9px;cursor:pointer;font-family:inherit">' + c[1] + ' ' + e(b.t) + ' ›</button></td><td class="s">' + b.n + '</td><td class="s">' + (b.hu ? soSL(b.hu) : '') + '</td></tr>'; }).join('') +
+      (chua.length && chua.length < ds.length ? '<tr><td><i>Chưa xuất kho</i></td><td class="s">' + chua.length + '</td><td class="s">' + (huChua ? soSL(huChua) : '') + '</td></tr>' : '') +
+      '<tr><td><b>TỔNG</b></td><td class="s"><b>' + ds.length + '</b></td><td class="s"><b>' + (tongHu ? soSL(tongHu) : '') + '</b></td></tr></table></div>' +
+      '<h4 style="margin:12px 0 6px">Tổng hàng cả bảng</h4><div class="cuon"><table><tr><th>Sản phẩm</th><th class="s">Tổng SL</th><th>Chi tiết (vị / khay)</th></tr>' +
+      th.sp.map(function (s) { return '<tr><td>' + e(s.t) + '</td><td class="s"><b>' + soSL(s.sl) + '</b>' + (s.dv ? ' ' + e(s.dv) : '') + '</td><td style="color:#8a5f00">' + e(s.ct) + '</td></tr>'; }).join('') +
+      (tongHu ? '<tr><td><b>TỔNG</b></td><td class="s"><b>' + soSL(tongHu) + '</b> hũ</td><td></td></tr>' : '') + '</table></div>' +
+      '<p class="muted" style="margin:8px 0 0">Bấm tên từng bước để xem danh sách đơn của bước đó. Cột ' + e(cuoi) + ' chỉ tính đơn xuất hôm nay.</p>'
+      : '<p class="muted">Bảng chưa có đơn nào.</p>') +
+    '<div class="hang" style="margin-top:12px">' + (ds.length ? '<button class="nut vang" id="thCopy">COPY tổng hợp</button>' : '') + '<button class="nut phu" id="thDong">Đóng</button></div>');
+  if ($('thCopy')) $('thCopy').onclick = function () { copyChu(chu); };
+  $('thDong').onclick = dongHop;
+}
 var NSBC = null, NSBC_TEN = { 'chat-luong-nhan-su': 'AI Chất lượng nhân sự', 'chat-luong-cong-viec': 'AI Chất lượng công việc', 'van-hoa-nhan-su': 'AI Văn hóa nhân sự' };
 var NSBC_MUC = { khen: ['👏 Khen', '#E3F1E8', '#006B3F'], nhac: ['⚠ Cần nhắc', '#FDE8E8', '#B42318'], theoDoi: ['👀 Theo dõi', '#FFF3D9', '#8a5f00'], binhThuong: ['Ổn', '#EEF1F4', '#4a5560'] };
 function napNsBc() { goi('nsBaoCao', [TK], function (r) { NSBC = r; veNsBc(); }, true); }
@@ -3642,7 +3667,7 @@ function veKbx() {
 }
 function bamChot(b) {
   var x, r = CHOT.r, i;
-  if (b.dataset.chtong) { moTongHopChot(b.dataset.chtong); return; }
+  if (b.dataset.chtong) { if (b.dataset.chtong === '*') moTongHopTatCa(); else moTongHopChot(b.dataset.chtong); return; }
   if (b.dataset.chduyet) chotChuyen(b.dataset.chduyet, r.tt[1]);
   else if (b.dataset.chbo && (x = chotTim(b.dataset.chbo))) chotBo(x);
   else if (b.dataset.chtoi && (x = chotTim(b.dataset.chtoi))) { i = r.tt.indexOf(x.tt); if (r.tt[i + 1]) chotChuyen(x.khoa, r.tt[i + 1]); }
