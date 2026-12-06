@@ -340,7 +340,7 @@ function cho(on) {
   if (!on && c) c.remove();
 }
 function goi(ham, args, ok, imLang, loi) {
-  if (!/^(chotDuLieu|khoDuLieu|ktSo|dsDon|baoCao|chotThongKe|chotTraCuu|qlPhanQuyen|trangChu|danhSachTen|chamCongThang|congViec|nghiPhep|tonKho|dsKhach|cskhDuLieu|qlNhatKy|nsHoSo|nsDanhSach|nsVanBanChung|nsBangCong|nsBangLuong|nsNghiPhepThang|khoPhieuNgay|khoBaoCaoNgay|kpiCaiDat|khoTheKho|crmDuLieu|chotXuatTheoNgay|nsBaoCao|thongBao|deXuat|laPhienBan|hoaDonVat|vatMau|vatBaoCao|vatMauMoi|vatKhachTen|cdtBang)$/.test(ham)) NHO = {};
+  if (!/^(chotDuLieu|khoDuLieu|ktSo|dsDon|baoCao|chotThongKe|chotTraCuu|qlPhanQuyen|trangChu|danhSachTen|chamCongThang|congViec|nghiPhep|tonKho|dsKhach|cskhDuLieu|qlNhatKy|nsHoSo|nsDanhSach|nsVanBanChung|nsBangCong|nsBangLuong|nsNghiPhepThang|khoPhieuNgay|khoBaoCaoNgay|kpiCaiDat|khoTheKho|crmDuLieu|chotXuatTheoNgay|nsBaoCao|thongBao|deXuat|laPhienBan|hoaDonVat|vatMau|vatBaoCao|vatMauMoi|vatKhachTen|cdtBang|viecChot|viecVat|phuKienBan)$/.test(ham)) NHO = {};
   if (!imLang) cho(true);
   var r = google.script.run.withSuccessHandler(function (x, dau) { cho(false); if (ok) ok(x, dau); })
     .withFailureHandler(function (err) {
@@ -353,6 +353,28 @@ function goi(ham, args, ok, imLang, loi) {
   r[ham].apply(r, args);
 }
 var NHO = {};
+var VP = { chot: 0, vat: {}, luc: 0 }, PK = { ngay: '', ds: [] };
+try { VP = JSON.parse(lay('kd_vp') || 'null') || VP; } catch (x) {}
+try { PK = JSON.parse(lay('kd_pk') || 'null') || PK; } catch (x) {}
+function vpChot() { return !!(H && H.me && (H.me.admin || H.me.phongVao.indexOf('KHO') >= 0 || H.me.phongVao.indexOf('TCKT') >= 0)); }
+function vpVat() { return !!(H && H.me && (H.me.admin || H.me.phongVao.indexOf('TCKT') >= 0 || H.me.phongVao.indexOf('VAT') >= 0)); }
+function soChot() { return vpChot() ? VP.chot || 0 : 0; }
+function vatCho() { return vpVat() ? VP.vat || {} : {}; }
+function veLaiVP() { luu('kd_vp', JSON.stringify(VP)); if (!H) return; veNav(); if (TAB === 'home' && !PHONG_HT && !$('lop').innerHTML) veTab(); }
+function napVP(ep) {
+  if (!TK || !H || !H.me || (!ep && Date.now() - (VP.luc || 0) < 180000)) return;
+  VP.luc = Date.now();
+  var c = NHO.chot;
+  if (vpChot() && !(c && Date.now() - c.t < 180000)) goi('viecChot', [TK], function (r) { VP.chot = r.chot || 0; veLaiVP(); }, true, function () {});
+  if (vpVat()) goi('viecVat', [TK], function (r) { VP.vat = r.vat || {}; veLaiVP(); }, true, function () {});
+}
+function napPK() {
+  if (!TK || !H || PK.ngay === H.homNay) return;
+  goi('phuKienBan', [TK], function (r) {
+    PK = { ngay: H.homNay, ds: r.ds || [] }; luu('kd_pk', JSON.stringify(PK));
+    document.querySelectorAll('.sp').forEach(function (b) { var n = b.querySelector('[data-f=nganh]'), m = b.querySelector('[data-f=ma]'); if (n && m && n.value === NG.PK) m.innerHTML = optSP(NG.PK, m.value); });
+  }, true, function () {});
+}
 function laDau(dau, ok) {
   var ks = String(dau || '').split('#')[1]; if (!ks) return ok('');
   goi('laPhienBan', [ks.split(';').map(function (s) { return s.slice(0, s.lastIndexOf('=')); })], function (d) { ok(d || ''); }, true, function () { ok(''); });
@@ -421,7 +443,7 @@ function dangNhap(ev) {
 }
 function thoat(imLang) {
   if (TK && !imLang) google.script.run.dangXuat(TK);
-  TK = ''; H = null; NHO = {}; luu('kd_tk', null); luu('kd_h', null);
+  TK = ''; H = null; NHO = {}; VP = { chot: 0, vat: {}, luc: 0 }; luu('kd_tk', null); luu('kd_h', null); luu('kd_vp', null);
   $('app').classList.add('an'); $('dangNhap').classList.remove('an'); dongHop(); napTen();
 }
 function vaoApp(home) {
@@ -462,7 +484,7 @@ function chotMoDich() {
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (ev) { if (ev.data && ev.data.moUrl && /mo=chot/.test(ev.data.moUrl)) moTuThongBao(ev.data.moUrl); else if (ev.data && ev.data.moUrl && /mo=tb/.test(ev.data.moUrl) && H) { PHONG_HT = ''; chuyenTab('tb'); } else if (ev.data && ev.data.moUrl && /mo=vat/.test(ev.data.moUrl) && H) { dongHop(); if (H.me.phongVao.indexOf('VAT') >= 0) { VAT.loc = 'can'; chuyenTab('vat'); } else { PHONG_HT = ''; chuyenTab('tb'); } } else if (ev.data && ev.data.moUrl && /ca-nhan\.html/.test(ev.data.moUrl)) location.href = ev.data.moUrl; });
 function veNav() {
   var t = [['home', '⌂', 'Trang chủ'], ['tb', '🔔', 'Thông báo'], ['cc', '◷', 'Chấm công'], ['cv', '✓', 'Công việc'], ['toi', '☺', 'Tôi']];
-  var sl = { cv: ((H.viec || {}).chuaXong || 0) + ((H.viec || {}).canDuyet || 0) + ((H.viec || {}).chot || 0) + (H.dxXuLy || 0), toi: (H.choDuyet || 0) + ((H.canLam || {}).ktChua ? 1 : 0) + ((H.canLam || {}).ckChua ? 1 : 0), tb: H.tbMoi };
+  var sl = { cv: ((H.viec || {}).chuaXong || 0) + ((H.viec || {}).canDuyet || 0) + soChot() + (H.dxXuLy || 0), toi: (H.choDuyet || 0) + ((H.canLam || {}).ktChua ? 1 : 0) + ((H.canLam || {}).ckChua ? 1 : 0), tb: H.tbMoi };
   $('thanhNav').innerHTML = t.map(function (x) {
     var dem = sl[x[0]] ? '<span class="dem">' + sl[x[0]] + '</span>' : '';
     return '<button data-tab="' + x[0] + '" class="' + (TAB === x[0] && !PHONG_HT ? 'on' : '') + '"><b>' + x[1] + '</b>' + x[2] + dem + '</button>';
@@ -519,6 +541,7 @@ function veTab() {
 function quayLai() { return PHONG_HT ? '<button class="quaylai" data-tab="p_' + PHONG_HT + '">‹ ' + e(tenPhong(PHONG_HT)) + '</button>' : '<button class="quaylai" data-tab="home">‹ Trang chủ</button>'; }
 
 function veHome() {
+  napVP();
   var k = H.kpi, ph = H.phong, c = H.cc || {}, vao = (c.evs || []).filter(function (x) { return x.loai === 'Vào'; })[0], ra = (c.evs || []).filter(function (x) { return x.loai === 'Ra'; })[0];
   var o = [
     ['cc', 'CHẤM CÔNG', c.loi ? 'Chưa đọc được' : (vao ? 'Vào ' + vao.gio + (ra ? ' · Ra ' + ra.gio : ' · chưa chấm ra') : 'Hôm nay chưa chấm'), c.loi ? '' : c.cong + '/' + c.congChuan + ' công'],
@@ -741,15 +764,15 @@ function mvSua(ky, ma) {
   if ($('mvGoc')) $('mvGoc').onclick = function () { if (confirm('Bỏ chỗ đã sửa, lấy lại số trong bảng MVGSM?')) gui({ ky: ky, ma: ma, xoa: true }, this); };
 }
 function canLamHtml() {
-  var v = H.viec || {}, cl = H.canLam || {}, c = H.cc || {}, ds = [];
+  var v = H.viec || {}, cl = H.canLam || {}, c = H.cc || {}, ds = [], nc = soChot(), vv = vatCho();
   var vao = (c.evs || []).some(function (x) { return x.loai === 'Vào'; });
   if (!H.me.admin && !H.me.khongCC && !c.loi && !vao) ds.push(['cc', '', '◷', 'Chưa chấm công vào hôm nay', '#B42318']);
-  if (v.chot) ds.push(['chot', '', '📦', v.chot + (H.me.admin || H.me.phongVao.indexOf('TCKT') >= 0 ? ' đơn chờ duyệt' : ' đơn mới cần soạn'), '#8a5f00']);
+  if (nc) ds.push(['chot', '', '📦', nc + (H.me.admin || H.me.phongVao.indexOf('TCKT') >= 0 ? ' đơn chờ duyệt' : ' đơn mới cần soạn'), '#8a5f00']);
   if (v.chuaXong) ds.push(['cv', 'viec', '✓', v.chuaXong + ' việc được giao chưa xong', '#4C63D9']);
   if (v.canDuyet) ds.push(['cv', 'viec', '☑', v.canDuyet + ' việc chờ bạn duyệt', '#4C63D9']);
   if (H.dxXuLy) ds.push(['cv', 'dx', '💡', H.dxXuLy + ' đề xuất cần xử lý', '#8A4FD1']);
-  if ((H.vatViec || {}).cho) ds.push(['vat', '', '🧾', H.vatViec.cho + ' yêu cầu xuất HĐ VAT chờ xử lý', '#0F7A6B']);
-  if ((H.vatViec || {}).bs) ds.push(['vat', '', '↩', H.vatViec.bs + ' hóa đơn VAT bị trả lại, cần bổ sung', '#B42318']);
+  if (vv.cho) ds.push(['vat', '', '🧾', vv.cho + ' yêu cầu xuất HĐ VAT chờ xử lý', '#0F7A6B']);
+  if (vv.bs) ds.push(['vat', '', '↩', vv.bs + ' hóa đơn VAT bị trả lại, cần bổ sung', '#B42318']);
   if (H.choDuyet) ds.push(['np', '', '✉', H.choDuyet + ' yêu cầu nghỉ / chấm công chờ duyệt', '#8A4FD1']);
   if (H.choSoan) ds.push(['ds', '', '🧾', H.choSoan + ' đơn KD chờ soạn', '#B8862B']);
   if (cl.ktChua) ds.push(['ktkt', '', '📝', 'Làm bài kiểm tra kiến thức tuần này', '#1F5F9E']);
@@ -960,7 +983,7 @@ var CV = null, CV_LOC = 'toi', CV_MUC = 'chot';
 function napCongViec() { if (CV_MUC === 'dx') { napDeXuat(); return; } if (cvCoChot() && CV_MUC === 'chot') veCvChot(); goiDoc('congViec', [TK], veCongViec); }
 function cvCoChot() { return PHONG_HT !== 'KHO' && !!H && (H.me.admin || H.me.phongVao.indexOf('KHO') >= 0 || H.me.phongVao.indexOf('TCKT') >= 0); }
 function cvMuc() {
-  var v = H.viec || {}, so = { chot: v.chot || 0, viec: (v.chuaXong || 0) + (v.canDuyet || 0), dx: H.dxXuLy || 0 };
+  var v = H.viec || {}, so = { chot: soChot(), viec: (v.chuaXong || 0) + (v.canDuyet || 0), dx: H.dxXuLy || 0 };
   var muc = (cvCoChot() ? [['chot', '📦 Chốt đơn']] : []).concat([['viec', '✓ Việc được giao'], ['dx', '💡 Đề xuất']]);
   return '<div class="tab2" style="margin-bottom:12px;flex-wrap:wrap">' + muc.map(function (x) { return '<button data-cvmuc="' + x[0] + '" class="' + (CV_MUC === x[0] ? 'on' : '') + '">' + x[1] + (so[x[0]] ? ' <b style="background:#d93025;color:#fff;border-radius:10px;padding:0 7px;font-size:12px">' + so[x[0]] + '</b>' : '') + '</button>'; }).join('') + '</div>';
 }
@@ -1350,7 +1373,7 @@ function nhanSP(p) {
   return t;
 }
 function optSP(nganh, chon) {
-  if (nganh === NG.PK) return '<option value="">— Chọn phụ kiện —</option>' + (H.phuKien || []).map(function (x) { var v = 'PK:' + x.ten; return '<option value="' + e(v) + '"' + (v === chon ? ' selected' : '') + '>' + e(x.ten + (x.gia ? ' · ' + tien(x.gia) + 'đ' : '')) + '</option>'; }).join('') +
+  if (nganh === NG.PK) return '<option value="">— Chọn phụ kiện —</option>' + (PK.ds || []).map(function (x) { var v = 'PK:' + x.ten; return '<option value="' + e(v) + '"' + (v === chon ? ' selected' : '') + '>' + e(x.ten + (x.gia ? ' · ' + tien(x.gia) + 'đ' : '')) + '</option>'; }).join('') +
     '<option value="KHAC"' + (chon === 'KHAC' ? ' selected' : '') + '>➕ Phụ kiện khác (ghi tên)</option>';
   var nhom = {};
   H.sanPham.filter(function (p) { return p.nganh === nganh; }).forEach(function (p) { var g = p.loai + ' · ' + p.nhom; (nhom[g] = nhom[g] || []).push(p); });
@@ -1440,12 +1463,13 @@ function tinhTong() {
   $('fThuong').textContent = th ? 'Thưởng dự kiến của đơn: ' + tien(th) + 'đ' : '';
 }
 function veLenDon() {
+  napPK();
   var d = SUA || {};
   var tinh = '<option value="">— Chọn tỉnh/thành —</option>' + H.tinh.map(function (t) { return '<option' + (t === d.tinh ? ' selected' : '') + '>' + e(t) + '</option>'; }).join('');
   var dong = (d.items && d.items.length ? d.items : [null]).map(function (it) {
     if (!it) return dongSP();
     var p = H.sanPham.filter(function (x) { return x.ma === it.maHang; })[0];
-    var laPK = !p && it.nganh === NG.PK && (H.phuKien || []).some(function (x) { return x.ten === it.ten; });
+    var laPK = !p && it.nganh === NG.PK && (PK.ds || []).some(function (x) { return x.ten === it.ten; });
     return dongSP({ nganh: it.nganh || (p ? p.nganh : NG.HU), ma: p ? p.ma : laPK ? 'PK:' + it.ten : 'KHAC', ten: it.ten, dv: it.dv, sl: it.sl, gia: it.gia, ct: it.ct });
   }).join('');
   $('noiDung').innerHTML = (SUA ? '' : quayLai()) + '<h2 class="tieude">' + (SUA ? 'Sửa đơn ' + e(SUA.ma) : 'Bán hàng — lên đơn mới') + '</h2>' + ctBanner() +
@@ -2891,9 +2915,9 @@ function napChot(im) {
 function chotNhan(r) { CHOT.r = r; veChot(); if (TAB === 'cv' && $('cvKho')) napKhoTK(); }
 function chotCot() { var r = CHOT.r; return r.tt.filter(function (t, i) { return i > 0 || r.duyet || r.xemCho; }); }
 function chotDemSo() {
-  if (!CHOT || !H || !H.viec) return;
+  if (!CHOT || !H) return;
   var r = CHOT.r, n = r.ds.filter(function (x) { return x.tt === (r.duyet ? r.tt[0] : r.tt[1]); }).length;
-  if (n !== (H.viec.chot || 0)) { H.viec.chot = n; luuH(); veNav(); var c = document.querySelector('[data-cvmuc]'); if (c && $('cvChot')) c.parentNode.outerHTML = cvMuc(); }
+  if (n !== (VP.chot || 0)) { VP.chot = n; luu('kd_vp', JSON.stringify(VP)); veNav(); var c = document.querySelector('[data-cvmuc]'); if (c && $('cvChot')) c.parentNode.outerHTML = cvMuc(); }
 }
 function veChot() {
   chotDemSo();
@@ -5773,7 +5797,7 @@ document.addEventListener('change', function (ev) {
     var kmc = p ? ctTim(p.ma, ctNgayDon(), fLoai()) : null, kgc = kmc ? ctGia(p, kmc.d) : 0;
     if (kgc && (!docTien(g.value) || docTien(g.value) === p.gia)) { g.value = tien(kgc); b2.dataset.kmgia = kgc; }
     else if (p && p.gia && !docTien(g.value)) g.value = tien(p.gia);
-    var pk = t.value.indexOf('PK:') === 0 ? (H.phuKien || []).filter(function (x) { return 'PK:' + x.ten === t.value; })[0] : null;
+    var pk = t.value.indexOf('PK:') === 0 ? (PK.ds || []).filter(function (x) { return 'PK:' + x.ten === t.value; })[0] : null;
     if (pk && pk.gia) g.value = tien(pk.gia);
     tinhTong();
   }
