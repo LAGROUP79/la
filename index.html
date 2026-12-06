@@ -5133,18 +5133,26 @@ function cnVatDongBo() {
   if (!CN.vatSt.goc && a.tienDon && !docSoVN($('cnvTong').value) && !docSoVN($('cnvTT').value)) { $('cnvTong').value = tien(a.tienDon); CN.vatTinh('tong'); return; }
   CN.vatTinh('');
 }
+function sbTraSau(k) {
+  var s = k.sau; if (!s || !(k.con > 0)) return '';
+  if (s.ngay) return '<br><small style="color:#2E7D32;font-weight:600">✅ đã trả đủ ' + sbDMY(s.ngay).slice(0, -5) + '</small>';
+  if (s.tra > 0) return '<br><small style="color:#A8741A;font-weight:600">đã trả thêm ' + tien(s.tra) + 'đ · còn ' + tien(s.con) + 'đ</small>';
+  return '';
+}
 function sbVeNo() {
   var ds = SB.khach, no = ds.filter(function (k) { return k.con > 0; }), vuot = ds.filter(function (k) { return k.trangThai === 'Vượt hạn mức'; });
+  var qua = no.filter(function (k) { return k.sau; }), quaDu = qua.filter(function (k) { return k.sau.ngay; }).length, quaMot = qua.filter(function (k) { return !k.sau.ngay && k.sau.tra > 0; }).length;
   var h = '<div class="the"><div class="luoi2"><div><small class="muted">Tổng khách đang nợ</small><br><b style="font-size:20px">' + tien(no.reduce(function (a, k) { return a + k.con; }, 0)) + 'đ</b><br><small class="muted">' + no.length + ' khách</small></div>' +
     '<div><small class="muted">Vượt hạn mức</small><br><b style="font-size:20px;color:var(--do)">' + vuot.length + ' khách</b><br><small class="muted">vượt ' + tien(vuot.reduce(function (a, k) { return a + k.con - k.hanMuc; }, 0)) + 'đ</small></div></div>' +
-    '<p class="muted" style="margin-bottom:0">Hạn mức = doanh thu tháng trước (đặt "hạn mức riêng" trong từng khách nếu cần). Số âm = khách đang trả dư. Bấm tên khách để xem sao kê, gửi đối chiếu.</p></div>' +
+    '<p class="muted" style="margin-bottom:0">Hạn mức = doanh thu tháng trước (đặt "hạn mức riêng" trong từng khách nếu cần). Số âm = khách đang trả dư. Bấm tên khách để xem sao kê, gửi đối chiếu.</p>' +
+    (qua.length ? '<p style="margin:8px 0 0;color:#2E7D32"><b>Tháng đã qua, tính tới hôm nay ' + sbDMY(SB.homNay) + ':</b> ' + quaDu + '/' + no.length + ' khách còn nợ cuối tháng ' + +SB.thang.slice(5) + ' đã trả đủ sau đó (dấu ✅ dưới số còn nợ)' + (quaMot ? ', ' + quaMot + ' khách đã trả một phần' : '') + '.</p>' : '') + '</div>' +
     '<div class="the"><div class="hang" style="gap:8px"><input id="nTim" placeholder="Tìm khách…" value="' + e(SB_TIM) + '" style="flex:1">' + (SB.ghi ? '<button class="nut rong" id="nMoi" style="width:auto;padding:6px 12px">+ Khách mới</button>' : '') + '</div><div id="nDs" class="cuon"></div></div>';
   $('sbNoi').innerHTML = h;
   function ve() {
     var q = SB_TIM.toLowerCase().trim(), l = ds.filter(function (k) { return !q || (k.ten + ' ' + k.ma + ' ' + (k.sdt || '') + ' ' + (k.ghiChu || '')).toLowerCase().indexOf(q) >= 0; });
     $('nDs').innerHTML = '<table class="codinh"><tr><th>Khách</th><th class="s">Nợ đầu tháng</th><th class="s">Phát sinh</th><th class="s">Đã trả</th><th class="s">Còn nợ</th><th class="s">Hạn mức</th><th>Trạng thái</th></tr>' + l.map(function (k) {
       return '<tr><td><a href="#" data-saoke="' + e(k.ma) + '"><b>' + e(k.ten) + '</b></a>' + (k.nhom ? '<br><small class="muted">' + e(k.nhom) + '</small>' : '') + '</td><td class="s">' + sbTien(k.noDau) + '</td><td class="s">' + tien(k.ps) + '</td><td class="s">' + tien(k.tra) + '</td>' +
-        '<td class="s"><b style="color:' + (SB_MAU_TT[k.trangThai] || 'inherit') + '">' + sbTien(k.con) + '</b></td><td class="s">' + tien(k.hanMuc) + '</td><td><small style="color:' + (SB_MAU_TT[k.trangThai] || 'inherit') + '">' + e(k.trangThai) + '</small></td></tr>';
+        '<td class="s"><b style="color:' + (SB_MAU_TT[k.trangThai] || 'inherit') + '">' + sbTien(k.con) + '</b>' + sbTraSau(k) + '</td><td class="s">' + tien(k.hanMuc) + '</td><td><small style="color:' + (SB_MAU_TT[k.trangThai] || 'inherit') + '">' + e(k.trangThai) + '</small></td></tr>';
     }).join('') + '</table>';
     document.querySelectorAll('[data-saoke]').forEach(function (a) { a.onclick = function (ev) { ev.preventDefault(); sbSaoKe(a.dataset.saoke); }; });
   }
@@ -5188,6 +5196,17 @@ function sbVeSaoKe(ma, thang, r, gui) {
     if (x.vat) hang.push({ ky: ky, sp: 'VAT', tien: x.vat });
   });
   var tong = r.noDau + ps, chot = tong - tra;
+  var sau = !gui && chot > 0 ? r.sau : null, thangNay = SB.homNay.slice(0, 7);
+  var traSau = !sau ? '' : '<div class="the" style="background:' + (sau.ngay ? '#E8F5E9;border:1px solid #81C784' : sau.tra > 0 ? '#FFF8E6;border:1px solid #E8D48B' : '#F4F6F5;border:1px solid #D5E5D9') + '">' +
+    (sau.ngay ? '<b style="color:#2E7D32;font-size:15px">✅ Công nợ chốt đến ' + sbDMY(r.den) + ' (' + tien(chot) + 'đ) đã thanh toán đủ ngày ' + sbDMY(sau.ngay) + '.</b><br><small>Không cần đòi lại khách khoản này.</small>'
+      : sau.tra > 0 ? '<b style="color:#8A5F00;font-size:15px">Sau ' + sbDMY(r.den) + ' khách đã trả thêm ' + tien(sau.tra) + 'đ · công nợ này còn ' + tien(sau.con) + 'đ chưa trả.</b>'
+      : '<b style="color:#5E6F64">Từ ' + sbDMY(sbNgayCong(r.den, 1)) + ' tới nay chưa có tiền trả vào công nợ này.</b>') +
+    ((sau.ds || []).length ? '<div style="margin-top:6px;font-size:13px">' + sau.ds.map(function (t) {
+      var ghi = [t.ht, t.ghiChu].filter(Boolean).join(' · ');
+      return '<div>• ' + sbDMY(t.ngay) + ' · <b>' + sbTien(t.tinh) + '</b>' + (t.tinh !== t.tien ? ' <small class="muted">(phần dư của ' + tien(t.tien) + 'đ thu kèm đơn)</small>' : '') + (ghi ? ' · ' + e(ghi) : '') + '</div>';
+    }).join('') + '</div>' : '') +
+    '<div style="margin-top:6px;font-size:13px">Nợ tính tới hôm nay ' + sbDMY(SB.homNay) + ': <b>' + sbTien(sau.noNay) + '</b>' + (sau.ngay && sau.noNay > 0 ? ' <small class="muted">(là nợ của các đơn sau ' + sbDMY(r.den) + ')</small>' : '') + '</div>' +
+    (thangNay > thang ? '<button class="nut rong" id="skXemNay" style="margin-top:8px">Xem công nợ tháng ' + +thangNay.slice(5) + ' ›</button>' : '') + '</div>';
   var o = function (v, mau) { return v ? '<span' + (v < 0 ? ' class="am" style="color:#C62828;font-weight:700"' : mau ? ' style="color:' + mau + '"' : '') + '>' + (v < 0 ? '−' : '') + tien(Math.abs(v)) + '</span>' : ''; };
   var bang = '<table class="saoke"><tr><th colspan="7" class="sk-thang">THÁNG ' + +thang.slice(5) + (thang.slice(0, 4) !== SB.homNay.slice(0, 4) ? '/' + thang.slice(0, 4) : '') + ' · ' + e(r.kh.ten.toUpperCase()) + '</th></tr>' +
     '<tr class="sk-dau"><th>NGÀY</th><th>SẢN PHẨM</th><th class="s">SỐ LƯỢNG</th><th class="s">ĐƠN GIÁ</th><th class="s">THÀNH TIỀN</th><th class="s">THANH TOÁN</th><th>GIAO HỘ NGƯỜI NHẬN</th></tr>' +
@@ -5217,7 +5236,7 @@ function sbVeSaoKe(ma, thang, r, gui) {
       (SB.ghi ? '<button class="nut rong" id="skSuaGui" style="margin-top:8px;background:#8A5F00">✎ Sửa trực tiếp trên bảng gửi khách</button>' : '') +
       (SB.ghi && r.soSua ? '<button class="nut rong phu" id="skBoGui" style="margin-top:8px">↺ Bỏ chỉnh sửa tháng này, lấy lại theo sổ</button>' : '') +
       '<button class="nut rong" id="skVeSo" style="margin-top:8px">‹ Về bảng công nợ theo sổ</button></div>' : '') +
-    '<div class="the"><div class="cuon">' + bang + '</div></div>' +
+    traSau + '<div class="the"><div class="cuon">' + bang + '</div></div>' +
     (SB.ghi && !gui ? '<div class="the"><div class="hang" style="gap:8px"><button class="nut" id="skSuaBang" style="flex:1">✎ Sửa trực tiếp trên bảng</button><button class="nut" id="skTra" style="flex:1;background:#004D2C">💵 THANH TOÁN</button></div></div>' : '') +
     (!gui && k.giaGui > 0 ? '<div class="the"><button class="nut" id="skGiaGui" style="background:#8A5F00">🧾 Bảng gửi khách giá ' + tien(k.giaGui) + 'đ/hũ 7g</button><small class="muted">Tính lại hũ 7g theo giá gửi khách để gửi ' + e(k.ten) + ', không đổi sổ.</small></div>' : '') +
     '<div class="the"><div class="hang" style="gap:8px"><button class="nut" id="skHinh" style="flex:1">🖼 Gửi khách bằng hình (Zalo)</button><button class="nut vang" id="skDep" style="flex:1">🧾 Gửi hình mẫu đẹp</button></div><button class="nut rong" id="skIn" style="margin-top:8px">In / lưu PDF</button><button class="nut rong" id="skXl" style="margin-top:8px">Lưu Excel</button>' +
@@ -5226,6 +5245,7 @@ function sbVeSaoKe(ma, thang, r, gui) {
   $('skThang').onchange = function () { if (this.value) (gui ? sbSaoKeGui : sbSaoKe)(ma, this.value); };
   if ($('skGiaGui')) $('skGiaGui').onclick = function () { sbSaoKeGui(ma, thang); };
   if ($('skVeSo')) $('skVeSo').onclick = function () { sbSaoKe(ma, thang); };
+  if ($('skXemNay')) $('skXemNay').onclick = function () { sbSaoKe(ma, thangNay); };
   if ($('skSuaBang')) $('skSuaBang').onclick = function () { sbSuaBang(ma, thang, r); };
   if ($('skSuaGui')) $('skSuaGui').onclick = function () { sbSuaBang(ma, thang, r, true); };
   if ($('skBoGui')) $('skBoGui').onclick = function () {
@@ -5233,9 +5253,12 @@ function sbVeSaoKe(ma, thang, r, gui) {
     goi('ktXoaSaoKeGui', [TK, ma, r.tu, r.den], function (x) { bao('Đã bỏ ' + x.so + ' chỗ chỉnh, bảng gửi khách lấy lại theo sổ.'); sbSaoKeGui(ma, thang); });
   };
   if ($('skTra')) $('skTra').onclick = function () {
-    moHop('<h3 style="margin:0 0 4px;color:var(--xanh)">Thanh toán · ' + e(r.kh.ten) + '</h3><small class="muted">Đang nợ đến ' + sbDMY(r.den) + ': ' + (chot < 0 ? '−' : '') + tien(Math.abs(chot)) + 'đ</small>' +
+    var goiY = sau ? sau.con : chot;
+    moHop('<h3 style="margin:0 0 4px;color:var(--xanh)">Thanh toán · ' + e(r.kh.ten) + '</h3><small class="muted">Đang nợ đến ' + sbDMY(r.den) + ': ' + (chot < 0 ? '−' : '') + tien(Math.abs(chot)) + 'đ' +
+      (sau ? ' · đã trả sau đó ' + tien(sau.tra) + 'đ · nợ tới hôm nay ' + (sau.noNay < 0 ? '−' : '') + tien(Math.abs(sau.noNay)) + 'đ' : '') + '</small>' +
+      (sau && sau.ngay ? '<div style="margin-top:6px;color:#C62828;font-weight:700">⚠️ Công nợ này đã trả đủ ngày ' + sbDMY(sau.ngay) + '. Kiểm tra kỹ trước khi ghi thêm phiếu thu.</div>' : '') +
       '<label for="ttNgay">Ngày <small class="muted">(phiếu nằm ở bảng công nợ của tháng theo ngày này)</small></label><input type="date" id="ttNgay" value="' + e(SB.homNay) + '" max="' + e(SB.homNay) + '" min="2026-10-01">' +
-      '<label for="ttTien">Số tiền khách trả <small class="muted">(chuyển trả khách: ghi số âm)</small></label><input id="ttTien" inputmode="text" value="' + (chot > 0 ? tien(chot) : '') + '">' +
+      '<label for="ttTien">Số tiền khách trả <small class="muted">(chuyển trả khách: ghi số âm)</small></label><input id="ttTien" inputmode="text" value="' + (goiY > 0 ? tien(goiY) : '') + '">' +
       '<label for="ttHT">Hình thức</label><select id="ttHT">' + SB.hinhThuc.map(function (x) { return opt(x, 'Chuyển khoản'); }).join('') + '</select>' +
       '<label for="ttGhi">Ghi chú</label><input id="ttGhi" placeholder="VD: CK công ty, thanh toán công nợ tháng ' + +thang.slice(5) + '">' +
       '<div class="hang" style="gap:8px;margin-top:12px"><button class="nut rong" id="ttHuy" style="flex:1">Đóng</button><button class="nut" id="ttLuu" style="flex:1">Lưu thanh toán</button></div>');
