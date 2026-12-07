@@ -318,6 +318,7 @@ function e(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (
 function tien(n) { return Math.round(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function tienNgan(n) { n = n || 0; if (Math.abs(n) >= 1e9) return (Math.round(n / 1e7) / 100).toString().replace('.', ',') + ' tỷ'; if (Math.abs(n) >= 1e6) return (Math.round(n / 1e4) / 100).toString().replace('.', ',') + ' tr'; return tien(n) + 'đ'; }
 function soSL(n) { return String(Math.round(n * 1000) / 1000).replace('.', ','); }
+function soLon(n) { return Number.isInteger(n) && Math.abs(n) >= 1000 ? (n < 0 ? '-' : '') + tien(Math.abs(n)) : soSL(n); }
 function docTien(s) { return Math.round(Number(String(s || '').replace(/\D/g, '')) || 0); }
 function docTienAm(s) { var n = docTien(s); return /^\s{0,3}[\-−–]/.test(String(s || '')) ? -n : n; }
 function docSo(s) { var n = Number(String(s || '').replace(',', '.')); return isFinite(n) ? n : 0; }
@@ -1287,12 +1288,12 @@ function veTon(r) {
   }
   h += '<div class="the" data-nhomton="1">' + g.phan.map(function (p) {
     var tp = cong(p.sp);
-    return '<details open><summary>' + e(p.ten) + ' — ' + (tp.donVi ? soSL(tp.sl) + ' ' + e(tp.donVi) : tp.ma + ' mã') + (tien1 && tp.von ? ' · ' + tienNgan(tp.von) : '') + '</summary><div class="cuon"><table>' +
+    return '<details open><summary>' + e(p.ten) + ' — ' + (tp.donVi ? soLon(tp.sl) + ' ' + e(tp.donVi) : tp.ma + ' mã') + (tien1 && tp.von ? ' · ' + tienNgan(tp.von) : '') + '</summary><div class="cuon"><table>' +
       '<tr><th>Mã hàng</th><th class="s">Tồn</th><th>Kiểm kho gần nhất</th><th>Cập nhật lần cuối</th>' + (tien1 ? '<th class="s">Giá vốn TB</th><th class="s">Giá trị tồn</th>' : '') + '</tr>' + p.sp.map(function (s) {
       var v = s.ton || 0, k = s.kiem;
-      return '<tr data-tim="' + e((s.ten + ' ' + p.ten + ' ' + s.ma).toLowerCase()) + '"><td><a href="#" data-thekho="' + e(s.ma) + '" title="Xem thẻ kho: lịch sử nhập, xuất, kiểm" style="color:inherit;text-decoration:underline dotted">' + e(s.ten) + '</a>' + (r.doiTen ? ' <a href="#" data-doiten="' + e(s.ma) + '" title="Đổi tên sản phẩm" style="text-decoration:none">✎</a> <a href="#" data-xoama="' + e(s.ma) + '" title="Xoá mã hàng" style="text-decoration:none">🗑</a>' : '') + '</td><td class="s"' + (s.ton != null && s.ton <= 0 ? ' style="color:var(--do)"' : '') + '><b>' + (s.ton == null ? '—' : soSL(s.ton)) + '</b> ' + e(s.dv) + (s.qc ? '<br><small class="muted">= ' + tien((s.ton || 0) * s.qc) + ' cái · ' + tien(s.qc) + ' cái/' + e(s.dv) + '</small>' : '') +
-          ((r.doiTen || tien1) && (s.qc || x.nhom === 'PHỤ KIỆN') ? ' <a href="#" data-quycach="' + e(s.ma) + '" title="Quy cách: 1 ' + e(s.dv) + ' = bao nhiêu cái" style="text-decoration:none;font-size:12px">' + (s.qc ? '✎' : '+ quy cách') + '</a>' : '') + '</td>' +
-        '<td>' + (k ? lucKiem(k.at) + '<br><small class="muted">đếm ' + soSL(k.sl) + (k.by ? ' · ' + e(k.by) : '') + '</small>' : '<span class="muted">chưa kiểm</span>') + '</td>' +
+      return '<tr data-tim="' + e((s.ten + ' ' + p.ten + ' ' + s.ma).toLowerCase()) + '"><td><a href="#" data-thekho="' + e(s.ma) + '" title="Xem thẻ kho: lịch sử nhập, xuất, kiểm" style="color:inherit;text-decoration:underline dotted">' + e(s.ten) + '</a>' + (r.doiTen ? ' <a href="#" data-doiten="' + e(s.ma) + '" title="Đổi tên sản phẩm" style="text-decoration:none">✎</a> <a href="#" data-xoama="' + e(s.ma) + '" title="Xoá mã hàng" style="text-decoration:none">🗑</a>' : '') + '</td><td class="s"' + (s.ton != null && s.ton <= 0 ? ' style="color:var(--do)"' : '') + '><b>' + (s.ton == null ? '—' : soLon(s.ton)) + '</b> ' + e(s.dv) + (s.qc ? '<br><small class="muted">= ' + tien((s.ton || 0) * s.qc) + ' cái · ' + tien(s.qc) + ' cái/' + e(s.dv) + '</small>' : '') +
+          ((r.doiTen || tien1) && (s.qc || (x.nhom === 'PHỤ KIỆN' && !/^(cái|hộp)$/i.test(s.dv))) ? ' <a href="#" data-quycach="' + e(s.ma) + '" title="Quy cách: 1 ' + e(s.dv) + ' = bao nhiêu cái" style="text-decoration:none;font-size:12px">' + (s.qc ? '✎' : '+ quy cách') + '</a>' : '') + '</td>' +
+        '<td>' + (k ? lucKiem(k.at) + '<br><small class="muted">đếm ' + soLon(k.sl) + (k.by ? ' · ' + e(k.by) : '') + '</small>' : '<span class="muted">chưa kiểm</span>') + '</td>' +
         '<td><small class="muted">' + (s.luc ? (s.boi ? e(s.boi) + ' · ' : '') + lucKiem(s.luc) : '–') + '</small></td>' +
         (tien1 ? '<td class="s">' + (s.qc ? (s.vonCai ? tien(s.vonCai) + '<small class="muted">/cái</small>' : '<span class="muted">—</span>') : s.von ? tien(s.von) : '<span class="muted">—</span>') + ' <a href="#" data-giavon="' + e(s.ma) + '" title="Nhập / sửa giá vốn" style="text-decoration:none">✎</a></td><td class="s">' + (s.von && v > 0 ? tien(v * s.von) + 'đ' : '—') + '</td>' : '') + '</tr>';
     }).join('') + '</table></div></details>';
