@@ -1239,6 +1239,25 @@ function moTheKho(id, tu, den) {
     $('tkXem').onclick = function () { moTheKho(id, $('tkTu').value, $('tkDen').value); };
   });
 }
+function bangViHu(g) {
+  function chuan(s) { return String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function phan(t) { return (g.phan.filter(function (p) { return p.ten === t; })[0] || { sp: [] }).sp; }
+  var ct = phan('Có tem'), kt = phan('Không tem');
+  if (!ct.length && !kt.length) return '';
+  var ghep = {}, vi = {};
+  kt.forEach(function (s) { if (s.ten.indexOf('+') >= 0) s.ten.split('+').forEach(function (p) { ghep[chuan(p)] = s.ten; }); });
+  function lay(ten) { var goc = ghep[chuan(ten)] || ten, k = chuan(goc); return vi[k] = vi[k] || { ten: goc, ct: 0, kt: 0, coCT: false, coKT: false, le: [] }; }
+  ct.forEach(function (s) { var o = lay(s.ten); o.ct += s.ton || 0; o.coCT = true; if (chuan(o.ten) !== chuan(s.ten)) o.le.push(s.ten + ' ' + soLon(s.ton || 0)); });
+  kt.forEach(function (s) { var o = lay(s.ten); o.kt += s.ton || 0; o.coKT = true; });
+  var ds = Object.keys(vi).map(function (k) { return vi[k]; }).sort(function (a, b) { return a.ten.localeCompare(b.ten, 'vi'); });
+  var tc = 0, tk = 0;
+  function o(v, co) { return '<td class="s"' + (co && v < 0 ? ' style="color:var(--do)"' : '') + '>' + (co ? soLon(v) : '<span class="muted">–</span>') + '</td>'; }
+  return '<div class="the"><h3 style="margin-top:0">Tổng hũ theo vị · có tem + không tem</h3><div class="cuon"><table><tr><th>Vị</th><th class="s">Có tem</th><th class="s">Không tem</th><th class="s">Cộng</th></tr>' +
+    ds.map(function (x) { tc += x.ct; tk += x.kt;
+      return '<tr><td>' + e(x.ten) + (x.le.length ?'<br><small class="muted">có tem: ' + e(x.le.join(' · ')) + '</small>' : '') + '</td>' + o(x.ct, x.coCT) + o(x.kt, x.coKT) + '<td class="s"><b' + (x.ct + x.kt < 0 ? ' style="color:var(--do)"' : '') + '>' + soLon(x.ct + x.kt) + '</b></td></tr>';
+    }).join('') + '<tr class="cong"><td>Cộng</td><td class="s">' + soLon(tc) + '</td><td class="s">' + soLon(tk) + '</td><td class="s"><b>' + soLon(tc + tk) + '</b></td></tr></table></div>' +
+    '<p class="muted" style="margin-bottom:0">Số tồn hiện tại trên app (theo kiểm kho, nhập, xuất). Bên không tem đóng chung "Đường phèn + Trẻ em" nên hai vị lẻ bên có tem cộng vào dòng đó. Hàng nhà, hàng lỗi, hũ 100% không tính ở bảng này, xem chi tiết bên dưới.</p></div>';
+}
 function veTon(r) {
   if (r) TON_R = r;
   r = TON_R;
@@ -1270,6 +1289,7 @@ function veTon(r) {
   h += '<div class="the"><p style="margin:0">' + t.ma + ' mã · còn hàng ' + t.con + ' · hết/âm <span class="' + (t.het ? 'am' : '') + '">' + t.het + '</span>' + (t.donVi ? ' · tổng ' + soSL(t.sl) + ' ' + e(t.donVi) : '') +
     (tien1 ? '<br><b>Giá trị theo giá vốn: ' + tien(t.von) + 'đ</b>' + (t.thieuVon ? ' <small class="muted">(' + t.thieuVon + ' mã chưa có giá vốn)</small>' : '') + ' · theo giá niêm yết ' + tien(t.ny) + 'đ' : '') +
     '</p><p class="muted" style="margin-bottom:0">Kiểm kho gần nhất: ' + (t.kiem ? lucKiem(t.kiem) + (t.kiemBy ? ' · ' + e(t.kiemBy) : '') : 'chưa kiểm') + '. Số tồn thay đổi theo phiếu kiểm kho, nhập, xuất của phòng Kho vận; lên đơn bán hàng không trừ kho.</p></div>';
+  if (x.nhom === 'HÀNG HŨ') h += bangViHu(g);
   h += '<div class="the"><label for="tQ" style="margin-top:0">Tìm trong ' + e(x.nhom) + '</label><input id="tQ" placeholder="Gõ tên hoặc mã hàng…">' +
     (r.themMa ? '<button class="nut" id="tonNhap" style="margin-top:10px">📥 Nhập hàng vào ' + e(x.nhom) + '</button><button class="nut rong" id="tonThem" style="margin-top:8px">+ Thêm mã hàng mới vào ' + e(x.nhom) + '</button><div id="tonForm"></div>' : '') + '</div>';
   if (tien1) {
