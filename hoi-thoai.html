@@ -926,13 +926,34 @@ function moKhach(x, ttMoi) {
     '<h3>Nguồn khách</h3><input type="text" id="khNguon" list="khDsNguon" value="' + e(x.nguon) + '" placeholder="Chọn hoặc gõ nguồn khác">' + dsOpt('khDsNguon', dm.nguon) +
     (moi ? '<h3>Luồng</h3><select id="khTT" style="width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">' + dm.tt.map(t => '<option' + (t === x.tt ? ' selected' : '') + '>' + e(t) + '</option>').join('') + '</select>' : '') +
     '<h3>Mức quan tâm</h3><div id="khSaoChon" data-sao="' + (x.sao || 0) + '">' + [1, 2, 3].map(i => '<button type="button" class="khSao' + (i <= (x.sao || 0) ? ' on' : '') + '" data-khsaochon="' + i + '" style="font-size:25px">★</button>').join('') + '</div>' +
-    '<h3>Ghi chú</h3><textarea id="khGhi" rows="3" placeholder="VD: quan tâm yến hũ 7g, hẹn gọi lại thứ 2; từ chối vì giá…">' + e(x.ghiChu) + '</textarea>' +
+    '<h3>Ghi chú chung</h3><textarea id="khGhi" rows="3" placeholder="VD: quan tâm yến hũ 7g, hẹn gọi lại thứ 2; từ chối vì giá…">' + e(x.ghiChu) + '</textarea>' +
     (x.maKH ? '<p class="goiY">Khách này đã có trong Sổ bán hàng (' + e(x.maKH) + ').</p>' : '') +
     (moi ? '' : '<p class="goiY">Vào CRM ' + e(x.ngay || '') + ' · ' + e(x.nguoi || '') + ' nhập' + (x.nguoiSua ? ' · ' + e(x.nguoiSua) + ' sửa ' + e(String(x.lucSua || '').slice(0, 16)) : '') + '</p>') +
     '<div style="display:flex;gap:8px;margin-top:14px"><button class="nut phu" id="khDong" style="flex:1">Đóng</button>' +
     (!moi && String(x.sdt || '').replace(/\D/g, '').length >= 9 ? '<button class="nut phu" id="khMoHt" style="flex:1">📨 Mở hội thoại</button>' : '') +
-    '<button class="nut" id="khLuuNut" style="flex:1">Lưu</button></div>');
+    '<button class="nut" id="khLuuNut" style="flex:1">Lưu</button></div>' +
+    (moi ? '' : '<div id="khHs"><p class="goiY">Đang tải nhật ký chăm sóc và lịch sử mua hàng…</p></div>'));
   $('khDong').onclick = dongHop;
+  // Nhật ký chăm sóc + lịch sử mua hàng (chị Lê 15/12/2026, giống thẻ khách mới trong CRM của app): mỗi lần ghi 1 ô riêng.
+  const veHs = r => {
+    const o = $('khHs'); if (!o) return;
+    const ngay = s => { const p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; };
+    const tien = n => Math.round(n || 0).toLocaleString('vi-VN');
+    o.innerHTML = '<h3>📝 Nhật ký chăm sóc</h3>' +
+      '<textarea id="khNk" rows="2" placeholder="VD: 15/12 khách mua 1 thùng · hỏi thăm khách nhận hàng chưa…"></textarea>' +
+      '<button class="nut nho" id="khNkThem" style="margin-top:6px">＋ Thêm ghi chú</button>' +
+      (r.nk.length ? r.nk.map(g => '<div style="margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"><small class="goiY" style="margin:0">' +
+        ngay(g.luc) + ' ' + e(String(g.luc).slice(11, 16)) + ' · ' + e(g.nguoi) + '</small><div style="white-space:pre-wrap">' + e(g.nd) + '</div></div>').join('') : '<p class="goiY">Chưa có ghi chú chăm sóc.</p>') +
+      '<h3>🛒 Lịch sử mua hàng</h3>' + (r.don.length ? '<p class="goiY">' + r.soDon + ' đơn · ' + tien(r.tong) + 'đ</p>' + r.don.map(d =>
+        '<div style="padding:5px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px"><span>' + ngay(d.ngay) + (d.so ? ' · ' + e(d.so) : '') + (d.qua ? ' · qua <b>' + e(d.qua) + '</b>' : '') +
+        '</span><b>' + tien(d.tong) + 'đ</b></div><small class="goiY" style="margin:0">' + e(d.sp) + '</small></div>').join('') : '<p class="goiY">Chưa có đơn nào trong Sổ bán hàng (theo mã khách hoặc số điện thoại này).</p>');
+    $('khNkThem').onclick = function () {
+      const nd = $('khNk').value.trim(), nut = this; if (!nd) { $('khNk').focus(); return; }
+      nut.disabled = true;
+      goi('ckmGhiNhatKy', [TK, x.ma, nd]).then(r2 => { veHs(r2); bao('Đã thêm ghi chú chăm sóc.'); }).catch(err => { nut.disabled = false; loiChung(err); });
+    };
+  };
+  if (!moi) goi('ckmHoSo', [TK, x.ma]).then(veHs).catch(err => { if ($('khHs')) $('khHs').innerHTML = '<p class="goiY">Chưa tải được lịch sử: ' + e(err.message || err) + '</p>'; });
   if ($('khMoHt')) $('khMoHt').onclick = () => { dongHop(); moHtTheoSdt(String(x.sdt).replace(/\D/g, '')); };
   document.querySelectorAll('[data-khsaochon]').forEach(b => b.onclick = () => {
     let n = +b.dataset.khsaochon; const cu = +$('khSaoChon').dataset.sao; n = n === cu ? 0 : n;
