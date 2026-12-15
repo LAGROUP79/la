@@ -2467,11 +2467,31 @@ function moKhachMoi(x, ttMoi) {
     '<label for="kmNguon">Nguồn khách</label><input id="kmNguon" list="kmDsNguon" value="' + e(x.nguon) + '" placeholder="Chọn hoặc gõ nguồn khác">' + ds('kmDsNguon', dm.nguon) +
     (moi ? '<label for="kmTT">Luồng</label><select id="kmTT">' + dm.tt.map(function (t) { return opt(t, x.tt); }).join('') + '</select>' : '') +
     '<label>Mức quan tâm</label><div id="kmSaoChon" data-sao="' + (x.sao || 0) + '">' + [1, 2, 3].map(function (i) { return '<button type="button" class="km-sao' + (i <= (x.sao || 0) ? ' on' : '') + '" data-kmsaochon="' + i + '" style="font-size:26px">★</button>'; }).join('') + '</div>' +
-    '<label for="kmGhi">Ghi chú</label><textarea id="kmGhi" rows="2" placeholder="VD: quan tâm yến hũ 7g, hẹn gọi lại thứ 2; từ chối vì giá…">' + e(x.ghiChu) + '</textarea>' +
+    '<label for="kmGhi">Ghi chú chung</label><textarea id="kmGhi" rows="2" placeholder="VD: quan tâm yến hũ 7g, hẹn gọi lại thứ 2; từ chối vì giá…">' + e(x.ghiChu) + '</textarea>' +
     (x.maKH ? '<p class="muted">Khách này đã có trong Sổ bán hàng (' + e(x.maKH) + ').</p>' : '') +
     (moi ? '' : '<p class="muted" style="font-size:12px">' + ngayDu(x.ngay) + ' · ' + e(x.nguoi) + ' nhập' + (x.nguoiSua ? ' · ' + e(x.nguoiSua) + ' sửa ' + e(String(x.lucSua).slice(0, 16)) : '') + '</p>') +
-    '<div class="hang" style="gap:8px;margin-top:12px"><button class="nut rong" id="kmDong" style="flex:1">Đóng</button><button class="nut" id="kmLuu" style="flex:1">Lưu</button></div>');
+    '<div class="hang" style="gap:8px;margin-top:12px"><button class="nut rong" id="kmDong" style="flex:1">Đóng</button><button class="nut" id="kmLuu" style="flex:1">Lưu</button></div>' +
+    (moi ? '' : '<div id="kmHs"><p class="muted">Đang tải nhật ký chăm sóc và lịch sử mua hàng…</p></div>'));
   $('kmDong').onclick = dongHop;
+  if (!moi) goi('ckmHoSo', [TK, x.ma], kmVeHs, true, function () { if ($('kmHs')) $('kmHs').innerHTML = '<p class="muted">Chưa tải được lịch sử, đóng thẻ mở lại.</p>'; });
+  function kmVeHs(r) {
+    var o = $('kmHs'); if (!o) return;
+    var muc = function (t) { return '<h4 style="margin:16px 0 6px;color:var(--xanh)">' + t + '</h4>'; };
+    o.innerHTML = muc('📝 Nhật ký chăm sóc') +
+      '<textarea id="kmNk" rows="2" placeholder="VD: 15/12 khách mua 1 thùng · hỏi thăm khách nhận hàng chưa…"></textarea>' +
+      '<button class="nut nho" id="kmNkThem" style="width:auto;margin-top:6px">＋ Thêm ghi chú</button>' +
+      (r.nk.length ? r.nk.map(function (g) {
+        return '<div style="margin-top:8px;padding:8px 10px;border:1px solid #CFE3D6;border-radius:10px;background:#F6FBF7"><small class="muted">' + ngVN(String(g.luc).slice(0, 10)) + ' ' + e(String(g.luc).slice(11, 16)) + ' · ' + e(g.nguoi) + '</small><div style="white-space:pre-wrap">' + e(g.nd) + '</div></div>';
+      }).join('') : '<p class="muted" style="margin:6px 0 0">Chưa có ghi chú chăm sóc.</p>') +
+      muc('🛒 Lịch sử mua hàng') + (r.don.length ? '<p class="muted" style="margin:0 0 4px">' + r.soDon + ' đơn · ' + tien(r.tong) + 'đ</p>' + r.don.map(function (d) {
+        return '<div style="padding:5px 0;border-bottom:1px solid #E1ECE4"><div class="hang" style="justify-content:space-between"><span>' + ngVN(d.ngay) + (d.so ? ' · ' + e(d.so) : '') + (d.qua ? ' · qua <b>' + e(d.qua) + '</b>' : '') + '</span><b>' + tien(d.tong) + 'đ</b></div><small class="muted">' + e(d.sp) + '</small></div>';
+      }).join('') : '<p class="muted" style="margin:0">Chưa có đơn nào trong Sổ bán hàng (theo mã khách hoặc số điện thoại này).</p>');
+    $('kmNkThem').onclick = function () {
+      var nd = $('kmNk').value.trim(), nut = this; if (!nd) { $('kmNk').focus(); return; }
+      nut.disabled = true;
+      goi('ckmGhiNhatKy', [TK, x.ma, nd], function (r2) { kmVeHs(r2); bao('Đã thêm ghi chú chăm sóc.'); }, false, function () { nut.disabled = false; });
+    };
+  }
   document.querySelectorAll('[data-kmsaochon]').forEach(function (b) { b.onclick = function () {
     var n = +b.dataset.kmsaochon, cu = +$('kmSaoChon').dataset.sao; n = n === cu ? 0 : n; $('kmSaoChon').dataset.sao = n;
     document.querySelectorAll('[data-kmsaochon]').forEach(function (y) { y.classList.toggle('on', +y.dataset.kmsaochon <= n); });
