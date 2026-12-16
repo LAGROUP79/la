@@ -786,7 +786,11 @@ function canLamHtml() {
 }
 var BCN = null;
 try { BCN = JSON.parse(lay('kd_bcn') || 'null'); } catch (x) {}
-var BCN_LUC = 0;
+var BCN_LUC = 0, BCN_MO = false;
+document.addEventListener('click', function (ev) {
+  if (!ev.target.closest || !ev.target.closest('#bcnMo')) return;
+  BCN_MO = !BCN_MO; if (TAB === 'home' && !PHONG_HT) veHome();
+});
 function napBcNgay() {
   if (!TK || !H || !H.me || !H.me.admin || Date.now() - BCN_LUC < 300000) return;
   BCN_LUC = Date.now();
@@ -818,11 +822,13 @@ function bcNgayHtml() {
   if (kh) o.push(oSo('Khách hàng (CRM)', kh.canCham + ' cần chăm', 'bỏ quên ' + kh.boQuen + ' · khách mới 7 ngày <b>' + kh.khachMoi7 + '</b>' + (kh.phanNan ? ' · <b>' + kh.phanNan + ' phàn nàn</b>' : '')));
   var cuDay = b.ngay !== H.homNay ? ' <span class="chip" style="background:#FFF3D9;color:#8a5f00">báo cáo ' + ngVN(b.ngay) + '</span>' : '';
   return '<div class="the bcn" style="margin-top:-4px"><div class="hang" style="justify-content:space-between;align-items:center;gap:8px"><b>📊 Báo cáo ngày · ' + ngVN(b.ngay) + cuDay + '</b>' + nut + '</div>' +
-    ((b.tomTat || {}).cau ? '<div class="bcn-tt" style="background:' + den[1] + ';color:' + den[2] + '">' + den[0] + ' ' + e(b.tomTat.cau) + '</div>' : '') +
-    '<div class="bcn-luoi">' + o.join('') + '</div>' +
+    '<button class="bcn-tt" id="bcnMo" style="background:' + den[1] + ';color:' + den[2] + '">' + den[0] + ' ' + e((b.tomTat || {}).cau || 'Báo cáo hôm nay') +
+    '<span class="bcn-xem">' + (BCN_MO ? '▲ Thu gọn' : '▼ Xem chi tiết') + '</span></button>' +
+    (BCN_MO ? '<div class="bcn-luoi">' + o.join('') + '</div>' +
     ((b.viecChi || []).length ? '<div class="bcn-m">Việc chị cần làm hôm nay</div><ol class="bcn-ds">' + b.viecChi.map(function (x) { return '<li>' + e(x) + '</li>'; }).join('') + '</ol>' : '<div class="bcn-m" style="color:#006B3F">✅ Không có việc nào cần chị</div>') +
-    ((b.nhanXet || []).length ? '<div class="bcn-m">Nhận xét</div><ul class="bcn-ds">' + b.nhanXet.map(function (x) { return '<li>' + e(x) + '</li>'; }).join('') + '</ul>' : '') +
-    '<style>.bcn-tt{border-radius:10px;padding:8px 10px;margin-top:8px;font-weight:600;font-size:14.5px;line-height:1.45}' +
+    ((b.nhanXet || []).length ? '<div class="bcn-m">Nhận xét</div><ul class="bcn-ds">' + b.nhanXet.map(function (x) { return '<li>' + e(x) + '</li>'; }).join('') + '</ul>' : '') : '') +
+    '<style>.bcn-tt{display:block;width:100%;text-align:left;border:0;font:inherit;cursor:pointer;border-radius:10px;padding:8px 10px;margin-top:8px;font-weight:600;font-size:14.5px;line-height:1.45}' +
+    '.bcn-xem{display:block;font-size:12.5px;font-weight:700;opacity:.8;margin-top:3px}' +
     '.bcn-luoi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}' +
     '.bcn-o{border:1px solid var(--vien);border-radius:10px;padding:8px 10px;min-width:0}.bcn-o.vang{border-color:#D89A12;background:#FFF8E6}.bcn-o.do{border-color:#B42318;background:#FDECEA}' +
     '.bcn-n{font-size:12px;color:#66756b;font-weight:600}.bcn-l{font-size:20px;font-weight:700;line-height:1.25;margin-top:2px}.bcn-p{font-size:12.5px;color:#66756b;margin-top:2px;line-height:1.4}.bcn-p b{color:var(--chu)}' +
