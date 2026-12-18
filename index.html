@@ -1008,7 +1008,7 @@ function moChamCong(loai) {
   moHop('<h3 style="margin:0 0 6px;color:var(--xanh)">Chấm công ' + loai.toLowerCase() + (PHONG_HT ? ' · ' + e(tenPhong(PHONG_HT)) : '') + '</h3>' +
     '<p class="muted" id="ccViTri">Đang lấy vị trí…</p>' +
     '<label class="nut phu rong" for="ccAnh" id="ccAnhNut" style="color:var(--xanh)">📷 Chụp ảnh</label><input id="ccAnh" type="file" accept="image/&#42;" capture="user" class="an">' +
-    '<p class="muted" style="margin:6px 0 0">Ảnh phải thấy rõ <b>mặt</b> và <b>áo đồng phục xanh lá Lanest</b>.</p>' +
+    (loai === 'Vào' ? '<p class="muted" style="margin:6px 0 0">Ảnh phải thấy rõ <b>mặt</b> và <b>áo đồng phục xanh lá Lanest</b>.</p>' : '') +
     '<p id="ccKA" class="an" style="margin:8px 0;font-weight:600"></p><img id="ccXem" class="anh an" alt="Ảnh chấm công">' +
     '<label for="ccGC">Ghi chú (bắt buộc nếu ở ngoài công ty hoặc dùng máy khác)</label><input id="ccGC">' +
     '<p class="muted" style="margin:6px 0 0">Mỗi người chấm bằng điện thoại của mình. Một máy không chấm được cho 2 người trong ngày.</p>' +
@@ -1016,7 +1016,7 @@ function moChamCong(loai) {
   var vt = null, anh = null, kq = null, lanLoi = 0;
   function kiem() { $('ccGui').disabled = !(vt && anh && kq); $('ccGui').textContent = kq && !kq.ok ? 'Gửi để quản lý duyệt' : 'Gửi chấm công'; }
   $('ccHuy').onclick = dongHop;
-  ccNapMat().catch(function () {});
+  if (loai === 'Vào') ccNapMat().catch(function () {});
   if (!navigator.geolocation) $('ccViTri').textContent = 'Máy không hỗ trợ định vị.';
   else navigator.geolocation.getCurrentPosition(function (p) {
     vt = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy };
@@ -1035,7 +1035,9 @@ function moChamCong(loai) {
         var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
         cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
         var du = cv.toDataURL('image/jpeg', 0.7); $('ccXem').src = du; $('ccXem').classList.remove('an');
-        anh = null; kq = null; kiem(); ev.target.value = '';
+        ev.target.value = '';
+        if (loai !== 'Vào') { anh = du; kq = { ok: true, ghi: '' }; kiem(); return; }
+        anh = null; kq = null; kiem();
         var ka = $('ccKA'); ka.classList.remove('an'); ka.style.color = ''; ka.textContent = 'Đang kiểm tra ảnh (mặt + áo xanh Lanest)…';
         ccKiemAnh(cv, function (k) {
           if (!$('ccKA')) return;
