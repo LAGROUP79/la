@@ -330,6 +330,18 @@ function phanTram(a, b) { return b ? Math.round(a / b * 1000) / 10 : null; }
 function thanh(pt) { pt = Math.max(0, Math.min(100, pt || 0)); return '<div class="thanh"><i class="' + (pt >= 100 ? 'du' : '') + '" style="width:' + pt + '%"></i></div>'; }
 function luu(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (x) {} }
 function lay(k) { try { return localStorage.getItem(k); } catch (x) { return null; } }
+var MA_MAY = '';
+function maMay() {
+  if (MA_MAY) return MA_MAY;
+  var m = lay('kd_may');
+  if (!/^[a-z0-9]{12,40}$/.test(m || '')) {
+    m = ''; var a = new Uint8Array(12);
+    try { crypto.getRandomValues(a); } catch (x) { for (var i = 0; i < 12; i++) a[i] = Math.floor(Math.random() * 256); }
+    for (var j = 0; j < 12; j++) m += (a[j] < 16 ? '0' : '') + a[j].toString(16);
+    luu('kd_may', m);
+  }
+  return MA_MAY = m;
+}
 
 function bao(msg, loi) {
   var d = document.createElement('div'); d.className = 'bao' + (loi ? ' loi' : ''); d.textContent = msg;
@@ -998,7 +1010,8 @@ function moChamCong(loai) {
     '<label class="nut phu rong" for="ccAnh" id="ccAnhNut" style="color:var(--xanh)">📷 Chụp ảnh</label><input id="ccAnh" type="file" accept="image/&#42;" capture="user" class="an">' +
     '<p class="muted" style="margin:6px 0 0">Ảnh phải thấy rõ <b>mặt</b> và <b>áo đồng phục xanh lá Lanest</b>.</p>' +
     '<p id="ccKA" class="an" style="margin:8px 0;font-weight:600"></p><img id="ccXem" class="anh an" alt="Ảnh chấm công">' +
-    '<label for="ccGC">Ghi chú (bắt buộc nếu ở ngoài công ty)</label><input id="ccGC">' +
+    '<label for="ccGC">Ghi chú (bắt buộc nếu ở ngoài công ty hoặc dùng máy khác)</label><input id="ccGC">' +
+    '<p class="muted" style="margin:6px 0 0">Mỗi người chấm bằng điện thoại của mình. Một máy không chấm được cho 2 người trong ngày.</p>' +
     '<div class="hang" style="margin-top:12px"><button class="nut phu" id="ccHuy">Đóng</button><button class="nut" id="ccGui" disabled>Gửi chấm công</button></div>');
   var vt = null, anh = null, kq = null, lanLoi = 0;
   function kiem() { $('ccGui').disabled = !(vt && anh && kq); $('ccGui').textContent = kq && !kq.ok ? 'Gửi để quản lý duyệt' : 'Gửi chấm công'; }
@@ -1040,8 +1053,8 @@ function moChamCong(loai) {
   };
   $('ccGui').onclick = function () {
     if (!kq.ok && !$('ccGC').value.trim()) return bao('Ảnh chưa đạt: ghi lý do vào ô Ghi chú để quản lý duyệt.', true);
-    goi('chamCong', [TK, { loai: loai, lat: vt.lat, lng: vt.lng, acc: vt.acc, anh: anh, ghiChu: $('ccGC').value, phong: PHONG_HT, kiemAnh: kq.ghi, anhDat: !!kq.ok }], function (r) {
-      H = r.home; dongHop(); bao(r.thongBao); veTab();
+    goi('chamCong', [TK, { loai: loai, lat: vt.lat, lng: vt.lng, acc: vt.acc, anh: anh, ghiChu: $('ccGC').value, phong: PHONG_HT, kiemAnh: kq.ghi, anhDat: !!kq.ok, may: maMay() }], function (r) {
+      H = r.home; dongHop(); if (r.chan) alert(r.thongBao); else bao(r.thongBao); veTab();
     });
   };
 }
