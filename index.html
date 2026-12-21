@@ -5471,6 +5471,7 @@ function sbVeNo() {
 }
 function sbCuoiThang(thang) { var p = thang.split('-').map(Number), n = new Date(Date.UTC(p[0], p[1], 0)).getUTCDate(); return thang + '-' + (n < 10 ? '0' : '') + n; }
 function sbNgayTruoc(s) { var d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
+function sbDenHien(den) { return SB && SB.homNay && den > SB.homNay ? SB.homNay : den; }
 function sbDMY(s) { return s ? +s.slice(8, 10) + '/' + +s.slice(5, 7) + '/' + s.slice(0, 4) : ''; }
 function sbSaoKe(ma, thang) {
   thang = thang || SB.thang;
@@ -5533,7 +5534,7 @@ function sbVeSaoKe(ma, thang, r, gui) {
     }).join('') +
     '<tr class="sk-cuoi sk-tong"><td></td><td colspan="3" class="s"><i>Tổng cộng</i></td><td class="s"><b>' + o(tong) + '</b></td><td></td><td></td></tr>' +
     '<tr class="sk-cuoi"><td></td><td colspan="3" class="s"><i>Đã thanh toán / COD</i></td><td></td><td class="s"><b>' + o(tra, '#A8741A') + '</b></td><td></td></tr>' +
-    '<tr class="sk-cuoi sk-het"><td></td><td colspan="3" class="s">CHỐT ĐẾN ' + sbDMY(r.den) + '</td><td class="s">' + (o(chot) || '0') + '</td><td></td><td>' + (chot < 0 ? '<small>khách đang dư tiền</small>' : '') + '</td></tr></table>';
+    '<tr class="sk-cuoi sk-het"><td></td><td colspan="3" class="s">CHỐT ĐẾN ' + sbDMY(sbDenHien(r.den)) + '</td><td class="s">' + (o(chot) || '0') + '</td><td></td><td>' + (chot < 0 ? '<small>khách đang dư tiền</small>' : '') + '</td></tr></table>';
   var css = '<style>.saoke{border-collapse:separate;border-spacing:0;width:100%;min-width:720px;font-size:13px;font-family:"Be Vietnam Pro",Arial,sans-serif;color:#1D2A22;font-variant-numeric:tabular-nums;background:#fff;border:1px solid #D5E5D9;border-radius:12px;overflow:hidden}' +
     '.saoke th,.saoke td{border-bottom:1px solid #E6EFE8;padding:7px 10px;white-space:nowrap}.saoke td:nth-child(2),.saoke td:nth-child(7){white-space:normal}.saoke td:nth-child(2){min-width:210px}.saoke td:nth-child(7){min-width:160px}.sk-mo td{background:#EEF6F0}.saoke td.s,.saoke th.s{text-align:right}' +
     '.sk-thang{background:linear-gradient(135deg,#004D2C,#006B3F);color:#fff;font-size:15px;font-weight:700;letter-spacing:2px;text-align:center;padding:12px 10px!important;border-bottom:3px solid #C9A227!important}' +
@@ -5543,7 +5544,7 @@ function sbVeSaoKe(ma, thang, r, gui) {
     '.sk-het td{background:#006B3F!important;color:#fff!important;font-weight:700;font-size:14px}.sk-het td span{color:#fff!important}.sk-het td span.am{background:#fff;color:#C62828!important;padding:2px 10px;border-radius:12px}.sk-het small{color:#E8D48B}</style>';
   var chuGui = 'CÔNG NỢ THÁNG ' + +thang.slice(5) + ' – ' + r.kh.ten + '\nChốt đến ' + sbDMY(sbNgayTruoc(r.tu)) + ': ' + tien(r.noDau) + 'đ\n' + hang.map(function (h) {
     return (h.ngay ? sbDMY(h.ngay) + ' ' : '   ') + h.sp + (h.sl ? ' x' + soSL(h.sl) : '') + (h.gia ? ' @' + tien(h.gia) : '') + (h.tien ? ' = ' + tien(h.tien) : '') + (h.tt ? ' | trả ' + tien(h.tt) : '') + (h.ngay && h.nhan ? ' (' + h.nhan + ')' : '');
-  }).join('\n') + '\nTỔNG CỘNG: ' + tien(tong) + 'đ\nĐÃ THANH TOÁN/COD: ' + tien(tra) + 'đ\nCHỐT ĐẾN ' + sbDMY(r.den) + ': ' + (chot < 0 ? '−' : '') + tien(Math.abs(chot)) + 'đ';
+  }).join('\n') + '\nTỔNG CỘNG: ' + tien(tong) + 'đ\nĐÃ THANH TOÁN/COD: ' + tien(tra) + 'đ\nCHỐT ĐẾN ' + sbDMY(sbDenHien(r.den)) + ': ' + (chot < 0 ? '−' : '') + tien(Math.abs(chot)) + 'đ';
   $('sbNoi').innerHTML = css + '<button class="quaylai" id="skVe">‹ Công nợ</button><div class="the"><div class="hang" style="gap:8px;flex-wrap:wrap;align-items:center"><b style="font-size:17px">' + e(r.kh.ten) + '</b>' +
     (k.trangThai ? '<small style="color:' + (SB_MAU_TT[k.trangThai] || 'inherit') + '">' + e(k.trangThai) + '</small>' : '') +
     '<input type="month" id="skThang" value="' + e(thang) + '" min="2026-10" style="max-width:160px;margin-left:auto"></div></div>' +
@@ -5571,7 +5572,7 @@ function sbVeSaoKe(ma, thang, r, gui) {
   };
   if ($('skTra')) $('skTra').onclick = function () {
     var goiY = sau ? sau.con : chot;
-    moHop('<h3 style="margin:0 0 4px;color:var(--xanh)">Thanh toán · ' + e(r.kh.ten) + '</h3><small class="muted">Đang nợ đến ' + sbDMY(r.den) + ': ' + (chot < 0 ? '−' : '') + tien(Math.abs(chot)) + 'đ' +
+    moHop('<h3 style="margin:0 0 4px;color:var(--xanh)">Thanh toán · ' + e(r.kh.ten) + '</h3><small class="muted">Đang nợ đến ' + sbDMY(sbDenHien(r.den)) + ': ' + (chot < 0 ? '−' : '') + tien(Math.abs(chot)) + 'đ' +
       (sau ? ' · đã trả sau đó ' + tien(sau.tra) + 'đ · nợ tới hôm nay ' + (sau.noNay < 0 ? '−' : '') + tien(Math.abs(sau.noNay)) + 'đ' : '') + '</small>' +
       (sau && sau.ngay ? '<div style="margin-top:6px;color:#C62828;font-weight:700">⚠️ Công nợ này đã trả đủ ngày ' + sbDMY(sau.ngay) + '. Kiểm tra kỹ trước khi ghi thêm phiếu thu.</div>' : '') +
       '<label for="ttNgay">Ngày <small class="muted">(phiếu nằm ở bảng công nợ của tháng theo ngày này)</small></label><input type="date" id="ttNgay" value="' + e(SB.homNay) + '" max="' + e(SB.homNay) + '" min="2026-10-01">' +
@@ -5663,7 +5664,7 @@ function sbVeSaoKe(ma, thang, r, gui) {
       var aoa = [['THÁNG ' + +thang.slice(5) + ' · ' + r.kh.ten.toUpperCase()], ['NGÀY', 'SẢN PHẨM', 'SỐ LƯỢNG', 'ĐƠN GIÁ', 'THÀNH TIỀN', 'THANH TOÁN', 'GIAO HỘ NGƯỜI NHẬN'],
         ['', 'CHỐT ĐẾN ' + sbDMY(sbNgayTruoc(r.tu)), '', '', r.noDau, '', '']];
       hang.forEach(function (x) { aoa.push([sbDMY(x.ngay || ''), x.sp || '', x.sl || '', x.gia || '', x.tien || '', x.tt || '', x.nhan || '']); });
-      aoa.push(['', 'TỔNG CỘNG', '', '', tong, '', ''], ['', 'ĐÃ THANH TOÁN/COD', '', '', '', tra, ''], ['', 'CHỐT ĐẾN ' + sbDMY(r.den), '', '', chot, '', chot < 0 ? 'khách đang dư tiền' : '']);
+      aoa.push(['', 'TỔNG CỘNG', '', '', tong, '', ''], ['', 'ĐÃ THANH TOÁN/COD', '', '', '', tra, ''], ['', 'CHỐT ĐẾN ' + sbDMY(sbDenHien(r.den)), '', '', chot, '', chot < 0 ? 'khách đang dư tiền' : '']);
       var ws = XLSX.utils.aoa_to_sheet(aoa);
       ws['!cols'] = [{ wch: 11 }, { wch: 34 }, { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 40 }];
       ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
@@ -5723,7 +5724,7 @@ function sbSuaBang(ma, thang, r, banGui) {
       '<tr><td></td><td colspan="3" class="sk-chot">CHỐT ĐẾN ' + sbDMY(sbNgayTruoc(r.tu)) + '</td><td class="s sk-chot">' + sbTien(r.noDau) + '</td><td></td><td></td></tr>' + rows.join('') +
       '<tr><td></td><td colspan="3" class="s"><i>TỔNG CỘNG</i></td><td class="s"><b>' + tien(tong) + '</b></td><td></td><td></td></tr>' +
       '<tr><td></td><td colspan="3" class="s"><i>ĐÃ THANH TOÁN/COD</i></td><td></td><td class="s"><b style="color:#A8741A">' + tien(tra) + '</b></td><td></td></tr>' +
-      '<tr><td></td><td colspan="3" class="sk-chot">CHỐT ĐẾN ' + sbDMY(r.den) + '</td><td class="s sk-chot">' + sbTien(tong - tra) + '</td><td></td><td></td></tr></table>';
+      '<tr><td></td><td colspan="3" class="sk-chot">CHỐT ĐẾN ' + sbDMY(sbDenHien(r.den)) + '</td><td class="s sk-chot">' + sbTien(tong - tra) + '</td><td></td><td></td></tr></table>';
     if ($('skAn')) $('skAn').innerHTML = an.length ? '<b>Đang ẩn khỏi bảng gửi khách</b> <small class="muted">(sổ vẫn còn, khách không thấy)</small>' + an.map(function (x) {
       var khoa = x.loai + ':' + x.ma;
       return '<div style="padding:6px 0;border-bottom:1px solid #EEE' + (layLai[khoa] ? ';background:#FFF3CD' : '') + '">' + sbDMY(x.ngay) + ' · ' + (x.loai === 'don' ? 'Đơn ' + e(sbNhanGon(x.nhan) || '') : 'Thanh toán ' + e([x.ht, x.ghiChu].filter(Boolean).join(' · '))) + ' · <b>' + tien(x.tien) + 'đ</b> ' +
