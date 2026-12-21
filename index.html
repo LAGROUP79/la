@@ -2787,7 +2787,8 @@ function moHoSoCrm(x, kl, khoaLk) {
     function muc(t) { return '<h4 style="margin:14px 0 4px;color:var(--xanh)">' + e(t) + '</h4>'; }
     var h = '<h3 style="margin:0 0 4px;color:var(--xanh)">' + e(ten) + '</h3>' +
       '<div style="margin-bottom:6px">' + crmSdt((r.kh && r.kh.sdt) || sdt) + '</div>' +
-      (H.me.admin && r.sua ? '<button class="nut nho" id="hsSua" style="width:auto;margin-bottom:6px">✎ Sửa thông tin khách</button>' : '');
+      (H.me.admin && r.sua ? '<button class="nut nho" id="hsSua" style="width:auto;margin-bottom:6px">✎ Sửa thông tin khách</button>' : '') +
+      (H.me.admin && kl && String(sdt || '').replace(/\D/g, '').length >= 9 ? '<button class="nut nho" id="hsTen" style="width:auto;margin-bottom:6px">✎ Sửa tên khách</button>' : '');
     var lsGc = (r.gcDs || []).map(function (g) {
       return '<div style="padding:5px 0;border-bottom:1px solid #E1ECE4;font-size:13px"><b>' + e(g.tt || 'Ghi chú') + '</b>' + (g.sao ? ' <span style="color:#eda100">' + '★★★★★'.slice(0, g.sao) + '</span>' : '') + (g.nd ? ' · ' + e(g.nd) : '') +
         '<br><small class="muted">' + e(String(g.luc).slice(0, 16)) + ' · ' + e(g.nguoi) + (g.hen ? ' · ⏰ hẹn ' + e(g.hen.split('-').reverse().join('/')) : '') + '</small></div>';
@@ -2826,6 +2827,11 @@ function moHoSoCrm(x, kl, khoaLk) {
     if ($('hsXoa')) $('hsXoa').onclick = function () { crmXoa(x, kl); };
     if ($('hsGc')) $('hsGc').onclick = function () { moGhiChuCrm(x, kl); };
     if ($('hsVe')) $('hsVe').onclick = function () { crmVe(khoaLk); };
+    if ($('hsTen')) $('hsTen').onclick = function () {
+      var moi = prompt('Tên mới của khách ' + sdt + ':', x[1] || ''); if (moi == null) return;
+      moi = moi.trim(); if (!moi) { bao('Nhập tên khách.', true); return; }
+      goi('crmDoiTenKL', [TK, sdt, moi, x[1] || ''], function (kq) { dongHop(); crmNhan(kq); bao('Đã đổi tên khách thành ' + moi + '.'); });
+    };
     if ($('hsSua')) $('hsSua').onclick = function () {
       sbSuaKhach(r.sua, '', function (kq, gui) { crmNhan(kq); bao('Đã lưu thông tin ' + gui.ten + ' vào Sổ bán hàng.'); },
         { ham: 'crmSuaKhach', nhacTen: 'CRM nối khách với sổ cũ và ghi chú chăm sóc theo tên. Chỉ đổi tên khi tên đang sai.' });
