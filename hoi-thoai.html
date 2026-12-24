@@ -647,7 +647,9 @@ var GY_Y = [
   [/\b(tham khao|bao lai sau|xem lai|lua vi|de xem)\b/, /tham khao roi bao lai/, 10],
   [/\b(gia|bao nhieu|bn|xin gia)\b/, /gia bao nhieu vay shop/, 7, /\b(si|thung|dai ly|tinh che|50g|100g|nguyen chat|coc|ship|phi|xe)\b/],
   [/\b(gioi thieu (ban|nguoi)|gioi thieu cho)\b/, /gioi thieu ban be/, 12],
-  [/\b(379|set dung thu|dung thu)\b/, /set dung thu/, 12]
+  [/\b(379|set dung thu|dung thu)\b/, /set dung thu/, 12],
+  [/\b(ngon lam|rat ngon|ngon qua|uong ngon|thay ngon|hop vi|rat thich|thich lam|khen ngon|rat ung|ung lam|hai long|de uong|ok lam|tot lam)\b/, /khi khach khen/, 10, /\b(co (ngon|tot|hop|de uong)|(ngon|tot|hop|uong|vi) (khong|ko|k)\b|(khong|ko|k|chua|chang|che) (thay )?(thich|ngon|hop|ung|de uong))/],
+  [/\b(khong hop|chua hop|ngot qua|hoi ngot|khong ngon|chua ung|khong ung|khong thich|hoi tanh|tanh qua|lat qua|loang)\b/, /khi khach chua ung/, 10]
 ];
 function gyChuan(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9%]+/g, ' ').trim(); }
 function goiYMau(tin, ds, toiDa) {
