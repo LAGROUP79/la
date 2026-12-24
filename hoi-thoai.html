@@ -497,6 +497,7 @@ function veSoan() {
   const traDen = bl ? (TRA ? '<div class="traDen"' + (rieng ? ' style="color:var(--do)"' : '') + '><span>' + (rieng ? '✉ Nhắn riêng qua Messenger cho bình luận: «' : '↩ Trả lời công khai bình luận: «') + e(String(TRA.nd || '').slice(0, 80)) + '»</span><button id="boTra" title="Bỏ chọn">×</button></div>' :
     '<div class="canh">Bấm "↩ Trả lời" hoặc "✉ Nhắn riêng" dưới một bình luận của khách để trả lời.</div>') : '';
   b.innerHTML = canh + traDen + '<div id="goiY"></div><div class="hangSoan"><button class="nutMau" id="btnMau" title="Mẫu trả lời (gõ / để tìm)">⚡</button>' +
+    (bl ? '' : '<button class="nutMau" id="btnTep" title="Gửi ảnh, video hoặc tệp cho khách">📎</button><input type="file" id="oTep" multiple hidden accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip">') +
     '<textarea id="oSoan" rows="1" placeholder="' + (rieng ? 'Viết tin nhắn riêng (khách nhận trong Messenger)…' : bl ? 'Viết trả lời công khai dưới bình luận…' : 'Nhập tin nhắn… (gõ / để chọn mẫu)') + '"></textarea>' +
     '<button class="nutGui' + (rieng ? ' phu' : '') + '" id="btnGui">' + (rieng ? '✉ Nhắn riêng' : bl ? 'Trả lời' : 'Gửi') + '</button></div>';
   const o = $('oSoan'), kieu = () => bl ? (TRA && TRA.rieng ? 'rieng' : 'bl') : 'tn';
@@ -510,7 +511,52 @@ function veSoan() {
   $('btnGui').onclick = () => gui(kieu());
   if ($('boTra')) $('boTra').onclick = () => { TRA = null; veTinDs(); veSoan(); };
   $('btnMau').onclick = () => { if ($('mauHop')) dongMau(); else moMau(''); };
+  if ($('btnTep')) {
+    $('btnTep').onclick = () => $('oTep').click();
+    $('oTep').onchange = ev => { const ds = [...ev.target.files]; ev.target.value = ''; guiTep(ds); };
+    o.onpaste = ev => { const ds = [...((ev.clipboardData || {}).files || [])]; if (ds.length) { ev.preventDefault(); guiTep(ds); } }; // dán ảnh chụp màn hình
+  }
   veGoiY();
+}
+// ---------- gửi ảnh / video / tệp (chị Lê 24/12/2026) ----------
+// Ảnh lớn thu về cạnh dài 2.000 px cho nhẹ; video / tệp tối đa 15 MB (đi qua máy chủ rồi mới lên Facebook).
+const TEP_TOI_DA = 15 * 1024 * 1024;
+function docTep(f) { return new Promise((ok, loi) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => loi(new Error('Không đọc được tệp ' + f.name)); r.readAsDataURL(f); }); }
+function thuAnh(f) {
+  if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 1.5 * 1024 * 1024) return docTep(f).then(d => ({ ten: f.name, mime: f.type, d: d }));
+  return docTep(f).then(d => new Promise(ok => {
+    const im = new Image();
+    im.onload = () => {
+      const tl = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * tl); c.height = Math.round(im.height * tl);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      ok({ ten: f.name.replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', d: c.toDataURL('image/jpeg', 0.85) });
+    };
+    im.onerror = () => ok({ ten: f.name, mime: f.type, d: d });
+    im.src = d;
+  }));
+}
+function guiTep(ds) {
+  if (DANG_GUI || !MO || !ds.length) return;
+  if (!MO.ht || MO.ht.loai !== 'tn') { bao('Chỉ gửi ảnh, video, tệp được trong tin nhắn Messenger.', true); return; }
+  if (quaGio() > 168) { bao('Đã quá 7 ngày, Facebook không cho nhắn.', true); return; }
+  ds = ds.slice(0, 10);
+  const to = ds.find(f => !/^image\/(jpeg|png|webp)$/.test(f.type) && f.size > TEP_TOI_DA);
+  if (to) { bao('"' + to.name + '" lớn quá 15 MB. Chị cắt ngắn video hoặc gửi link Drive cho khách.', true); return; }
+  DANG_GUI = true;
+  document.querySelectorAll('.nutGui,#btnTep').forEach(x => x.disabled = true);
+  const khoa = MO.khoa, the7 = quaGio() > 24;
+  let xong = 0, chuoi = Promise.resolve();
+  ds.forEach((f, i) => {
+    chuoi = chuoi.then(() => { bao('Đang gửi ' + (i + 1) + '/' + ds.length + ': ' + f.name + '…'); return thuAnh(f); })
+      .then(t => goi('fbGuiTep', [TK, khoa, t.ten, t.mime || f.type, t.d, the7])).then(r => { fbKq(r); xong++; });
+  });
+  chuoi.then(() => bao('Đã gửi ' + xong + ' tệp. Tin hiện trong vài giây.'), err => { loiChung(err); if (xong) bao('Mới gửi được ' + xong + '/' + ds.length + ' tệp. ' + String((err && err.message) || err), true); })
+    .then(() => {
+      DANG_GUI = false; document.querySelectorAll('.nutGui,#btnTep').forEach(x => x.disabled = false);
+      // Facebook báo lại tin vừa gửi sau 1–5 giây → nạp lại vài lần
+      if (xong) [2000, 5000, 10000].forEach(ms => setTimeout(() => { if (MO && MO.khoa === khoa) napTinMoi().then(() => napDs()).catch(() => {}); }, ms));
+    });
 }
 function gui(kieu) {
   if (DANG_GUI || !MO) return;
