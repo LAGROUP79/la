@@ -53,6 +53,14 @@ header.dau .tt{font-size:12px;color:rgba(255,255,255,.85);margin-left:auto}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:2px 10px;font-size:12.5px;color:var(--muted);font-weight:600}
 .chip.on{background:var(--soft);border-color:var(--xanh);color:var(--xanh)}
 .chip b{color:var(--do)}
+.nhomHang{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:2px;padding-top:6px;border-top:1px dashed var(--line)}
+.nhomHang>span{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.nh0{--nh:#1976D2}.nh1{--nh:#D9822B}.nh2{--nh:#1E8E4E}.nh3{--nh:#7B3FB5}.nh4{--nh:#7A8590}
+.chip[data-nhom],.chip[data-nhom2]{color:var(--nh);border-color:var(--nh)}
+.chip[data-nhom] b{color:inherit;font-weight:700}
+.chip[data-nhom].on,.chip[data-nhom2].on{background:var(--nh);border-color:var(--nh);color:#fff}
+.nhan.nh{background:var(--nh);color:#fff}
+.trong button{margin-top:10px;border:1px solid var(--xanh);background:var(--card);color:var(--xanh);border-radius:99px;padding:5px 14px;font-weight:600}
 .ds{flex:1;overflow:auto}
 .dong{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer;position:relative}
 .dong:hover{background:var(--hover)}
@@ -311,7 +319,7 @@ if (THU) $('veApp').href = 'thu.html';
 
 // ---------- trạng thái ----------
 let V = null;                       // fbVao: me, trang, nv, the, mau
-const LOC = { trang: '', loai: '', loc: '', the: '', tim: '' };
+const LOC = { trang: '', loai: '', loc: '', the: '', tim: '', nhom: '' };
 let DS = [], DEM = {}, HET = false, MOC = null, DANG_TAI = false, CHO_TAI = false, DANG_GUI = false;
 let MO = null;                      // hội thoại đang mở: {khoa, ht, tin, sau, bai}
 let TRA = null;                     // bình luận đang trả lời: {mid, nd, rieng}
@@ -352,10 +360,23 @@ function lienKet(s) { return e(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1"
 
 // ---------- danh sách ----------
 const LOC_CHIP = [['chua_doc', 'Chưa đọc', 'chua_doc'], ['chua_tra', 'Chưa trả lời', 'chua_tra'], ['cua_toi', 'Của tôi', 'cua_toi'], ['co_sdt', 'Có SĐT'], ['bot', '🤖 Bot đang trả lời'], ['xong', '✓ Đã xong']];
+// Nhóm khách (chị Lê 24/12/2026) = 5 luồng của bảng 👥 Khách hàng, lưu thành thẻ trùng tên. Chưa gắn thì máy chủ tự xếp:
+// chưa ai trả lời → Khách mới, đã có câu trả lời → Đang tư vấn. Khách có hồ sơ CRM thì nhóm đi theo trạng thái CRM (veCrm).
+function nhomCua(h) {
+  const ds = V.nhom || []; if (!h || !ds.length) return '';
+  const t = ds.filter(g => (h.the || []).indexOf(g) >= 0).pop(); if (t) return t;
+  if (MO && MO.khoa === h.khoa && MO.tin.length) return MO.tin.some(x => x.chieu === 'ra') && ds[1] ? ds[1] : ds[0];
+  const d = DS.find(x => x.khoa === h.khoa);
+  return (d && d.nhom) || h.nhom || ds[0];
+}
+function theKhac(h) { return (h.the || []).filter(t => (V.nhom || []).indexOf(t) < 0); }
 function veChips() {
-  $('chips').innerHTML = LOC_CHIP.map(c => '<button class="chip' + (LOC.loc === c[0] ? ' on' : '') + '" data-loc="' + c[0] + '">' + c[1] +
+  const tenLoai = LOC.loai === 'tn' ? ' tin nhắn' : LOC.loai === 'bl' ? ' bình luận' : LOC.loai === 'web' ? ' đơn web' : '', dn = DEM.nhom || {};
+  $('chips').innerHTML = '<button class="chip' + (LOC.loc ? '' : ' on') + '" data-loc="">Tất cả' + tenLoai + (DEM.tat_ca ? ' <b style="color:inherit">' + DEM.tat_ca + '</b>' : '') + '</button>' +
+    LOC_CHIP.map(c => '<button class="chip' + (LOC.loc === c[0] ? ' on' : '') + '" data-loc="' + c[0] + '">' + c[1] +
     (c[2] && DEM[c[2]] ? ' <b>' + DEM[c[2]] + '</b>' : '') + '</button>').join('') +
-    '<select class="chip' + (LOC.the ? ' on' : '') + '" id="locThe"><option value="">🏷 Thẻ</option>' + (V.the || []).map(t => '<option' + (LOC.the === t ? ' selected' : '') + '>' + e(t) + '</option>').join('') + '</select>';
+    '<div class="nhomHang"><span>Nhóm khách</span>' + (V.nhom || []).map((g, i) => '<button class="chip nh' + i + (LOC.nhom === g ? ' on' : '') + '" data-nhom="' + e(g) + '">' + e(g) + (dn[g] ? ' <b>' + dn[g] + '</b>' : '') + '</button>').join('') +
+    '<select class="chip' + (LOC.the ? ' on' : '') + '" id="locThe"><option value="">🏷 Thẻ khác</option>' + (V.the || []).map(t => '<option' + (LOC.the === t ? ' selected' : '') + '>' + e(t) + '</option>').join('') + '</select></div>';
   $('locThe').onchange = ev => { LOC.the = ev.target.value; napDs(); };
 }
 function dongHtml(h) {
@@ -365,14 +386,17 @@ function dongHtml(h) {
     '<div class="giua"><div class="h1"><span class="ten">' + e(ten) + '</span><span class="gio">' + e(gioNgan(h.luc_cuoi)) + '</span></div>' +
     '<div class="h1"><span class="tom">' + e(truoc + (h.tin_cuoi || '')) + '</span>' + (h.chua_tra && !h.xong ? '<span class="cham" title="Chưa trả lời"></span>' : '') + (moi ? '<span class="dem">' + h.chua_doc + '</span>' : '') + '</div>' +
     '<div class="h3">' + (V.trang.length > 1 ? '<span class="nhan trang">' + e(tenTrang(h.trang)) + '</span>' : '') +
-    (h.nv ? '<span class="nhan nv">👤 ' + e(tenNv(h.nv)) + '</span>' : '') + (h.the || []).map(t => '<span class="nhan">' + e(t) + '</span>').join('') +
+    (nhomCua(h) ? '<span class="nhan nh nh' + (V.nhom || []).indexOf(nhomCua(h)) + '">' + e(nhomCua(h)) + '</span>' : '') +
+    (h.nv ? '<span class="nhan nv">👤 ' + e(tenNv(h.nv)) + '</span>' : '') + theKhac(h).map(t => '<span class="nhan">' + e(t) + '</span>').join('') +
     (h.sdt ? '<span class="nhan">📞 ' + e(h.sdt) + '</span>' : '') + '</div></div></div>';
 }
 function veDs() {
   veChips();
   $('ds').innerHTML = DS.length ? DS.map(dongHtml).join('') + (HET ? '' : '<button id="xemThem">Xem thêm hội thoại cũ hơn</button>') :
-    '<div class="trong">' + (LOC.loc || LOC.tim || LOC.the || LOC.loai ? 'Không có hội thoại khớp bộ lọc.' : 'Chưa có hội thoại nào.<br><small>Tin nhắn và bình luận mới của fanpage sẽ hiện ở đây.</small>') + '</div>';
+    '<div class="trong">' + (LOC.loc || LOC.tim || LOC.the || LOC.nhom ? 'Không có hội thoại khớp bộ lọc.<br><button id="boLoc">Xem tất cả' + (LOC.loai === 'tn' ? ' tin nhắn' : LOC.loai === 'bl' ? ' bình luận' : LOC.loai === 'web' ? ' đơn web' : '') + '</button>' :
+      LOC.loai ? 'Chưa có hội thoại nào ở mục này.' : 'Chưa có hội thoại nào.<br><small>Tin nhắn và bình luận mới của fanpage sẽ hiện ở đây.</small>') + '</div>';
   const t = $('xemThem'); if (t) t.onclick = () => napDs(true);
+  const bl = $('boLoc'); if (bl) bl.onclick = () => { LOC.loc = ''; LOC.the = ''; LOC.nhom = ''; LOC.tim = ''; $('tim').value = ''; napDs(); };
 }
 function napDs(them) {
   if (DANG_TAI) { if (!them) CHO_TAI = true; return Promise.resolve(); } // đang tải: tải lại ngay sau đó với bộ lọc mới
@@ -736,7 +760,8 @@ function veTt() {
     '<div class="ttKhoi"><h3>Người phụ trách</h3>' + (qly ? '<select id="ttNv"><option value="">— Chưa giao —</option>' + V.nv.map(n => '<option value="' + e(n.id) + '"' + (h.nv === n.id ? ' selected' : '') + '>' + e(n.ten) + '</option>').join('') + '</select>' :
       '<div style="margin-bottom:4px">' + (h.nv ? '👤 ' + e(tenNv(h.nv)) : 'Chưa ai nhận') + '</div>') +
     (h.nv !== V.me.id ? '<button class="nutTo nhe" id="nhanKhach">🙋 Nhận khách này</button>' : '') + '</div>' +
-    '<div class="ttKhoi"><h3>Thẻ</h3><div class="theDs">' + (V.the || []).map(t => '<button class="chip' + ((h.the || []).indexOf(t) >= 0 ? ' on' : '') + '" data-the="' + e(t) + '">' + e(t) + '</button>').join('') + '</div></div>' +
+    '<div class="ttKhoi"><h3>Nhóm khách</h3><div class="theDs">' + (V.nhom || []).map((g, i) => '<button class="chip nh' + i + (nhomCua(h) === g ? ' on' : '') + '" data-nhom2="' + e(g) + '">' + e(g) + '</button>').join('') + '</div></div>' +
+    '<div class="ttKhoi"><h3>Thẻ khác</h3><div class="theDs">' + (V.the || []).map(t => '<button class="chip' + ((h.the || []).indexOf(t) >= 0 ? ' on' : '') + '" data-the="' + e(t) + '">' + e(t) + '</button>').join('') + '</div></div>' +
     '<div class="ttKhoi"><h3>Ghi chú nội bộ</h3><textarea id="ttGc" placeholder="Khách hỏi gì, hẹn gì… (khách không thấy)">' + e(h.ghi_chu) + '</textarea></div>' +
     '<div class="ttKhoi" id="ttCrm"></div>' +
     '<div class="ttKhoi"><button class="nutTo chinh" id="lenDon">📦 Lên đơn cho khách này</button>' +
@@ -748,6 +773,15 @@ function veTt() {
   if ($('nhanKhach')) $('nhanKhach').onclick = () => sua({ nv: V.me.id }, 'Chị đã nhận khách này.');
   b.querySelectorAll('[data-the]').forEach(x => x.onclick = () => {
     const t = x.dataset.the, cu = (MO.ht.the || []).slice(), i = cu.indexOf(t); if (i >= 0) cu.splice(i, 1); else cu.push(t); sua({ the: cu });
+  });
+  b.querySelectorAll('[data-nhom2]').forEach(x => x.onclick = () => {
+    const g = x.dataset.nhom2; if (nhomCua(MO.ht) === g && (MO.ht.the || []).indexOf(g) >= 0) return;
+    const so = (MO.ht.sdt || '').replace(/\D/g, ''), km = CRM && CRM.duoc && CRM.sdt === so ? CRM.km : null, khoa = MO.khoa;
+    datNhom(g, 'Đã xếp vào nhóm ' + g + '.');
+    // khách đã có hồ sơ CRM: đổi luôn trạng thái bên bảng Khách hàng cho khớp
+    if (km && km.tt !== g) goi('fbCrmLuu', [TK, khoa, { sdt: km.sdt, ten: km.ten, tt: g, loai: km.loai, nguon: km.nguon, tinh: km.tinh, sao: km.sao, ghiChu: km.ghiChu }]).then(r => {
+      if (r && r.km && CRM && CRM.sdt === so) { CRM.km = r.km; if (MO && MO.khoa === khoa) veCrm(); } KH = null;
+    }).catch(err => bao('Chưa đổi được trạng thái bên CRM: ' + (err.message || err), true));
   });
   $('ttGc').onchange = () => sua({ ghi_chu: $('ttGc').value }, 'Đã lưu ghi chú.');
   $('danhXong').onclick = () => sua({ xong: !MO.ht.xong }, MO.ht.xong ? 'Đã mở lại.' : 'Đã đánh dấu xong.');
@@ -779,6 +813,7 @@ function veCrm() {
       if (!k.duoc) { CRM = { sdt: so, duoc: false }; }
       else CRM = { sdt: so, duoc: true, dm: k.dm || {}, km: k.km || null };
       veCrm();
+      if (CRM.km && (V.nhom || []).indexOf(CRM.km.tt) >= 0 && (MO.ht.the || []).indexOf(CRM.km.tt) < 0) datNhom(CRM.km.tt);   // nhóm đi theo trạng thái CRM
     }).catch(() => { const x = $('ttCrm'); if (x) x.innerHTML = ''; });
     return;
   }
@@ -806,13 +841,16 @@ function veCrm() {
     $('crLuu').disabled = true;
     goi('fbCrmLuu', [TK, khoa, gui]).then(r => {
       const k = r || {};   // fbCrmLuu cũng trả thẳng
-      if (k.km) { CRM = { sdt: CRM.sdt, duoc: true, dm: CRM.dm, km: k.km }; veCrm(); }
+      if (k.km) { CRM = { sdt: CRM.sdt, duoc: true, dm: CRM.dm, km: k.km }; veCrm();
+        if (MO && MO.khoa === khoa && (V.nhom || []).indexOf(k.km.tt) >= 0 && (MO.ht.the || []).indexOf(k.km.tt) < 0) datNhom(k.km.tt); }
       KH = null;   // bảng Khách hàng tải lại cho khớp
       bao('Đã lưu vào CRM khách mới.');
     }).catch(err => { bao(err.message || 'Không lưu được.', true); const n = $('crLuu'); if (n) n.disabled = false; });
   };
 }
 
+// Xếp hội thoại đang mở vào 1 nhóm khách: bỏ thẻ nhóm cũ, gắn thẻ nhóm mới (các thẻ khác giữ nguyên).
+function datNhom(g, loiBao) { return sua({ the: theKhac(MO.ht).concat([g]) }, loiBao); }
 function sua(doi, loiBao) {
   const khoa = MO.khoa;
   return goi('fbSua', [TK, khoa, doi]).then(r => {
@@ -955,7 +993,10 @@ document.addEventListener('click', ev => {
   if ($('mauHop') && !ev.target.closest('#mauHop') && ev.target.id !== 'btnMau') dongMau();
 });
 $('tabLoai').onclick = ev => { const b = ev.target.closest('[data-loai]'); if (!b) return; LOC.loai = b.dataset.loai; document.querySelectorAll('#tabLoai button').forEach(x => x.classList.toggle('on', x === b)); napDs(); };
-$('chips').onclick = ev => { const b = ev.target.closest('[data-loc]'); if (!b) return; LOC.loc = LOC.loc === b.dataset.loc ? '' : b.dataset.loc; napDs(); };
+$('chips').onclick = ev => {
+  const n = ev.target.closest('[data-nhom]'); if (n) { LOC.nhom = LOC.nhom === n.dataset.nhom ? '' : n.dataset.nhom; napDs(); return; }
+  const b = ev.target.closest('[data-loc]'); if (!b) return; LOC.loc = LOC.loc === b.dataset.loc ? '' : b.dataset.loc; napDs();
+};
 let henTim = null;
 $('tim').oninput = () => { clearTimeout(henTim); henTim = setTimeout(() => { LOC.tim = $('tim').value.trim(); napDs(); }, 400); };
 $('chonTrang').onchange = ev => { LOC.trang = ev.target.value; napDs(); };
@@ -1087,7 +1128,7 @@ function khLuu(k, loiBao, xong) {
 /** Mở hội thoại của khách này trong hộp thư (tìm theo số điện thoại). */
 function moHtTheoSdt(sdt) {
   doiMan('ht');
-  LOC.tim = sdt; LOC.loai = ''; LOC.loc = ''; LOC.the = '';
+  LOC.tim = sdt; LOC.loai = ''; LOC.loc = ''; LOC.the = ''; LOC.nhom = '';
   $('tim').value = sdt;
   document.querySelectorAll('#tabLoai button').forEach(b => b.classList.toggle('on', !b.dataset.loai));
   napDs().then(() => { if (!DS.length) bao('Khách này chưa có hội thoại nào trong hộp thư.'); else if (DS.length === 1) moHt(DS[0].khoa); });
