@@ -813,7 +813,7 @@ function veCrm() {
       if (!k.duoc) { CRM = { sdt: so, duoc: false }; }
       else CRM = { sdt: so, duoc: true, dm: k.dm || {}, km: k.km || null };
       veCrm();
-      if (CRM.km && (V.nhom || []).indexOf(CRM.km.tt) >= 0 && (MO.ht.the || []).indexOf(CRM.km.tt) < 0) datNhom(CRM.km.tt);   // nhóm đi theo trạng thái CRM
+      if (CRM.km && (V.nhom || []).indexOf(CRM.km.tt) >= 0 && (MO.ht.the || []).indexOf(CRM.km.tt) < 0 && !giuDaMua(CRM.km.tt)) datNhom(CRM.km.tt);   // nhóm đi theo trạng thái CRM
     }).catch(() => { const x = $('ttCrm'); if (x) x.innerHTML = ''; });
     return;
   }
@@ -850,6 +850,8 @@ function veCrm() {
 }
 
 // Xếp hội thoại đang mở vào 1 nhóm khách: bỏ thẻ nhóm cũ, gắn thẻ nhóm mới (các thẻ khác giữ nguyên).
+// Hội thoại đã xếp "Đã mua hàng" / "Chuyển đại lý" (khách có đơn trong sổ) thì không tự lùi về nhóm trước theo CRM (chị Lê 24/12/2026).
+function giuDaMua(ttCrm) { const mua = (V.nhom || []).slice(2, 4); return mua.indexOf(ttCrm) < 0 && (MO.ht.the || []).some(t => mua.indexOf(t) >= 0); }
 function datNhom(g, loiBao) { return sua({ the: theKhac(MO.ht).concat([g]) }, loiBao); }
 function sua(doi, loiBao) {
   const khoa = MO.khoa;
