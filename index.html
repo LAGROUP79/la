@@ -2261,7 +2261,16 @@ var GY_Y = [
   [/\b(combo|tang|khuyen mai|uu dai|km|qua tang)\b/, /bang gia le va combo|muon hoi gia yen hu|muon mua khoang/, 6],
   [/\b(dat hang|mua hang|dat mua|order|mua o dau|mua the nao|mua sao|chot don|len don)\b/, /thong tin can cung cap|hinh thuc dat hang|thanh toan the nao/, 6],
   [/\b(gia|bao nhieu|bn|bnhieu|bao nhiu|nhieu tien|xin gia|check gia|kiem tra gia|bang gia|co the mua)\b/, /muon hoi gia yen hu|bang gia le va combo/, 6, /\b(gia (cong|si|dai ly|nhap)|thung|lay si|dai ly|tinh che|to yen|yen tho|rut long|yen soi)\b/],
-  [/^(alo|hi|hello|chao|xin chao|shop oi|ad oi|tu van|can tu van|minh can tu van)\b|\b(hoi ve yen|tu van (giup|cho)|quan tam)\b/, /chao shop/, 6]
+  [/^(alo|hi|hello|chao|xin chao|shop oi|ad oi|tu van|can tu van|minh can tu van)\b|\b(hoi ve yen|tu van (giup|cho)|quan tam)\b/, /chao shop/, 6],
+  [/\b(o dau|dia chi|cua hang|chi nhanh|showroom|tru so|ghe mua|den mua|mua truc tiep)\b/, /shop o dau/, 9],
+  [/\b(han su dung|hsd|han dung|het han|date|de duoc bao lau|dung duoc bao lau)\b/, /han su dung bao lau/, 10],
+  [/\b(bao quan|tu lanh|ngan mat|ngan da|de ngoai)\b/, /bao quan the nao/, 10],
+  [/\b(uong|an|dung) (may|bao nhieu) (hu|lo|lan)\b|\b(may|bao nhieu) (hu|lo|lan) (1|mot|moi) (ngay|tuan)\b|\b(uong|an|dung) (luc|khi|gio) nao\b|\b(cach|lieu) (dung|uong|an|su dung)\b|\b(uong|dung|su dung) (the nao|sao|nhu the nao)\b/, /uong may hu/, 10],
+  [/\b(tinh che|rut long|yen soi|yen tinh|100g|50g|1 lang|mot lang)\b.*\b(gia|bao nhieu|bn|bao nhiu)\b|\b(gia|bao nhieu|bn|bao nhiu)\b.*\b(tinh che|rut long|yen soi|yen tinh|100g|50g|1 lang)\b/, /tinh che gia sao/, 10],
+  [/\b(bieu|thiep|loi chuc|lam qua|qua tang|gui tang|tang (me|ba|bo|sep|ong|co|bac|ban|thay)|gui (ve )?cho (me|ba|bo|ong))\b/, /mua bieu ba me/, 8],
+  [/\b(khong|k|ko|chua|chang) (biet |ranh )?quay\b|\bquay (video )?(khong|k|ko) duoc\b/, /khong biet quay video/, 12],
+  [/\b(da|vua|moi) (ck|chuyen khoan|chuyen tien|chuyen)\b|\b(ck|chuyen khoan|chuyen tien) (roi|xong)\b/, /vua nhan duoc tien/, 9],
+  [/\b(gui (hang )?chua|di chua|ma van don|ma don|van don|tra cuu don|don (cua )?(minh|chi|em|anh|toi) (toi|den|di) (dau|chua)|hang (toi|den|di) (dau|chua))\b/, /kho da gui hang|ma van don/, 9]
 ];
 function gyChuan(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9%]+/g, ' ').trim(); }
 function goiYMau(tin, ds, toiDa) {
