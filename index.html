@@ -2216,7 +2216,72 @@ function veKtt(r) {
   };
 }
 function napCskh() { goiDoc('cskhDuLieu', [TK], function (r) { (r.ds || []).forEach(function (x) { x.noiDung = wwwWeb(x.noiDung); x.tieuDe = wwwWeb(x.tieuDe); }); CSKH = r; veCskh(); }); }
-function cskhSach(t) { return String(t || '').split('\n').filter(function (l) { return !/^\((Lưu ý nội bộ|Nội bộ)/i.test(l.trim()); }).join('\n').trim(); }
+function cskhSach(t) { return String(t || '').split('\n').filter(function (l) { return !/^(\((Lưu ý nội bộ|Nội bộ)|Cách làm\s*:)/i.test(l.trim()); }).join('\n').trim(); }
+function cskhCachLam(t) { return String(t || '').split('\n').filter(function (l) { return /^Cách làm\s*:/i.test(l.trim()); }).join('\n').trim(); }
+var CSKH_GY = '';
+var GY_BO = ' la co khong ko k a ah u nha nhe voi cho minh em chi anh toi shop ad oi da vang the nao sao gi nay kia do thi ma va hay hoac duoc dc roi nua ben ban cua de ve hoi muon can xin giup ne yen lanest khach ';
+var GY_Y = [
+  [/\b(da|vua|moi) (ck|chuyen khoan|chuyen tien|chuyen)\b|\b(ck|chuyen khoan|chuyen tien) (roi|xong)\b/, /da chuyen khoan/, 9],
+  [/\b(gia cong|oem|thuong hieu rieng|nhan rieng|lam nhan|khong tem)\b/, /gia cong/, 9],
+  [/\b(gia si|si|dai ly|ctv|cong tac vien|nhap hang|lay si|gia nhap|nhap ve ban|ban lai|lam dai ly|thung)\b/, /buoc 1/, 11],
+  [/\b(dang (lay|nhap)( hang)? (cua|ben|tu)|nhap (lanest )?cua|moi moi|dai ly khac)\b/, /dang lay hang cua dai ly|nhap lanest cua mot chi/, 12],
+  [/\b(suy nghi|can nhac|de (minh|chi|anh|em|toi) (xem|tinh)|tinh sau|de sau|hoi (lai )?(chong|vo|ong xa|ba xa))\b/, /suy nghi them/, 8],
+  [/\b(ship|van chuyen|phi giao|freeship|free ship|cuoc|giao hang|gui hang|giao tan)\b/, /phi ship|chi phi van chuyen|pham vi giao hang/, 7],
+  [/\b(bao lau|may ngay|may hom|chung nao|khi nao|bao gio)\b.*\b(nhan|toi|den|giao|ship|co hang)\b|\b(giao|ship|gui|nhan)\b.*\b(bao lau|may ngay|may hom|chung nao|khi nao|bao gio)\b/, /thoi gian va chi phi van chuyen|pham vi giao hang|thoi gian xu ly/, 7],
+  [/\b(bi vo|vo hu|vo lo|hu vo|lo vo|be vo|bi be|mop|ro ri|hu hong|bi loi|doi tra|tra hang|hoan tien|bao hanh|den bu)\b/, /vo lo|dieu kien bao hanh|quy trinh bao hanh/, 7],
+  [/\b(thanh toan|chuyen khoan|ck|stk|so tai khoan|tai khoan|cod|dat coc|coc|ngan hang|tra tien)\b/, /thanh toan the nao|thong tin chuyen khoan day du|cod/, 7],
+  [/\b(kiem hang|xem hang|dong kiem|mo hang)\b/, /kiem hang/, 8],
+  [/\b(hoa don|vat|xuat hd)\b/, /hoa don|giay to/, 7],
+  [/\b(giay to|kiem nghiem|chung nhan|cong bo|iso|attp|nguon goc|xuat xu|hang that|co that|uy tin|dam bao|chat luong)\b/, /giay to|khac biet/, 7],
+  [/\b(khac gi|khac nhau|khac biet|so voi|uu diem|tot hon|chenh)\b/, /khac biet|khac gi/, 6],
+  [/\b(dat qua|mac qua|hoi dat|hoi mac|cao qua|re hon|giam gia|bot (di|chut|xiu)|giam chut)\b/, /re hon|suy nghi them/, 7],
+  [/\b(vi nao|may vi|cac vi|nhung vi|vi gi|loai nao|ban chay|co vi|bao nhieu vi)\b/, /vi ban chay|cac vi yen|chua chon duoc vi/, 7],
+  [/\b(cho be|tre em|em be|cho con|tre nho|ba bau|mang thai|bau|nguoi gia|lon tuoi|ong ba|ba me|bo me|tieu duong|an kieng|nguoi om|moi om|cho ai)\b/, /gioi thieu cho minh yen chung 7g|vi ban chay/, 6],
+  [/\b(nguyen chat|100%|65k)/, /nguyen chat/, 5],
+  [/\b(tinh che|to yen|yen soi|rut long|yen tinh|yen tho)\b/, /tinh che/, 5],
+  [/\b(combo|tang|khuyen mai|uu dai|km|qua tang)\b/, /bang gia le va combo|muon hoi gia yen hu|muon mua khoang/, 6],
+  [/\b(dat hang|mua hang|dat mua|order|mua o dau|mua the nao|mua sao|chot don|len don)\b/, /thong tin can cung cap|hinh thuc dat hang|thanh toan the nao/, 6],
+  [/\b(gia|bao nhieu|bn|bnhieu|bao nhiu|nhieu tien|xin gia|check gia|kiem tra gia|bang gia|co the mua)\b/, /muon hoi gia yen hu|bang gia le va combo/, 6, /\b(gia (cong|si|dai ly|nhap)|thung|lay si|dai ly|tinh che|to yen|yen tho|rut long|yen soi)\b/],
+  [/^(alo|hi|hello|chao|xin chao|shop oi|ad oi|tu van|can tu van|minh can tu van)\b|\b(hoi ve yen|tu van (giup|cho)|quan tam)\b/, /chao shop/, 6]
+];
+function gyChuan(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9%]+/g, ' ').trim(); }
+function goiYMau(tin, ds, toiDa) {
+  var n = gyChuan(tin).replace(/\bbac si\b/g, ' ');
+  if (n.length < 2) return [];
+  var tu = n.split(' ').filter(function (w, i, a) { return w.length > 1 && GY_BO.indexOf(' ' + w + ' ') < 0 && a.indexOf(w) === i; });
+  var y = GY_Y.filter(function (g) { return g[0].test(n) && !(g[3] && g[3].test(n)); });
+  var kq = [];
+  (ds || []).forEach(function (x) {
+    var t = gyChuan((x.muc || '') + ' | ' + x.tieuDe), q = ' ' + gyChuan(String(x.tieuDe).replace(/^Khách:/, '')) + ' ', d = 0, trung = false, khop = 0;
+    y.forEach(function (g) { if (g[1].test(t)) { d += g[2]; trung = true; } });
+    if (/buoc 2|neu khach la dai ly|ket tin nhan|kem bang duoi/.test(t) || (!trung && /^4 (2|6|8|14) /.test(t))) return;
+    tu.forEach(function (w) { if (q.indexOf(' ' + w + ' ') >= 0) khop++; });
+    d += Math.min(khop, 4) * 2;
+    if (q.length > 8 && (' ' + n + ' ').indexOf(q) >= 0) d += 10;
+    if (d >= 5) kq.push({ x: x, d: d });
+  });
+  kq.sort(function (a, b) { return b.d - a.d; });
+  var ra = [];
+  kq.forEach(function (k) { if (ra.length < (toiDa || 3) && k.d >= kq[0].d * 0.6 && !ra.some(function (r) { return r.noiDung === k.x.noiDung; })) ra.push(k.x); });
+  return ra;
+}
+function cskhThe(x, sua) {
+  var cl = x.loai === 'noibo' ? '' : cskhCachLam(x.noiDung);
+  return '<div class="cs-the"><b>' + e(x.tieuDe) + '</b>' + (x.loai === 'si' ? '<span class="cs-nhan si">🔒 Chỉ gửi khách sỉ đã xác nhận</span>' : x.loai === 'noibo' ? '<span class="cs-nhan noibo">Nội bộ – không gửi khách</span>' : '') +
+    (x.loai === 'noibo' ? '<div class="cs-nd">' + cskhHien(x.noiDung) + '</div>' : '<div class="cs-nd cs-zalo">' + cskhHien(cskhDep(x)) + '</div>') +
+    (cl ? '<p class="muted" style="margin:0 0 8px;font-size:12.5px;font-style:italic">🧭 ' + e(cl) + ' <b>(nội bộ, không nằm trong phần Copy)</b></p>' : '') +
+    '<div class="hang" style="gap:6px;flex-wrap:wrap"><button class="nut nho" data-cscopy="' + e(x.ma) + '" style="width:auto">📋 Copy</button>' +
+    (x.loai === 'noibo' ? '' : '<button class="nut nho phu" data-cshinh="' + e(x.ma) + '" style="width:auto">🖼 Gửi hình</button>') +
+    (sua ? '<button class="nut nho phu" data-cssua="' + e(x.ma) + '" style="width:auto">✎ Sửa</button><button class="nut nho phu" data-csan="' + e(x.ma) + '" style="width:auto;color:#C81E1E">🗑 Ẩn</button>' : '') +
+    (x.nguoi && x.nguoi.indexOf('Mẫu') !== 0 ? '<small class="muted" style="margin-left:auto">' + e(x.nguoi) + ' sửa ' + e(String(x.luc).slice(0, 10).split('-').reverse().join('/')) + '</small>' : '') + '</div></div>';
+}
+function cskhVeGy() {
+  var o = $('csGyKq'); if (!o || !CSKH) return;
+  if (gyChuan(CSKH_GY).length < 2) { o.innerHTML = ''; return; }
+  var ds = goiYMau(CSKH_GY, CSKH.ds.filter(function (x) { return x.loai === ''; }), 3);
+  o.innerHTML = ds.length ? '<p class="muted" style="margin:10px 0 6px;font-size:12.5px">Câu khớp nhất nằm trên cùng. Đọc lại, đổi "chị" thành "anh" nếu cần rồi mới gửi. Bình luận công khai thì không ghi giá, mời khách xem tin nhắn riêng.</p>' + ds.map(function (x) { return cskhThe(x, false); }).join('') :
+    '<p class="muted" style="margin:10px 0 0">Chưa có mẫu nào trong Cẩm nang khớp câu này. Thử ô Tìm nhanh bên trên với 1–2 từ khoá, hoặc báo quản lý để bổ sung mẫu.</p>';
+}
 var CSKH_SO = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
 var CSKH_CHAN = '━━━━━━━━━━━━━━\n🌿 Yến Sào Lanest – Trao sức khỏe, Trao yêu thương\n📞 Hotline: 025.8627.8627\n🌐 www.lanest.com.vn';
 function cskhHoa(s) { s = String(s || '').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
@@ -2331,23 +2396,21 @@ function veCskh() {
     '<p class="muted" style="margin:8px 0 0">Bấm <b>📋 Copy</b> rồi dán vào Zalo gửi khách. Chữ <mark style="background:#FFE9A8">[trong ngoặc]</mark> nhớ thay bằng thông tin thật trước khi gửi. Mục <span class="cs-nhan si" style="margin:0">🔒 Khách sỉ</span> chỉ gửi khách sỉ đã xác nhận, mục <span class="cs-nhan noibo" style="margin:0">Nội bộ</span> không gửi khách.</p>' +
     (r.dongBo ? '<p class="muted" style="margin:6px 0 0;font-size:12.5px">🔄 Phần <b>Cẩm nang</b> và <b>Mẫu trả lời</b> tự cập nhật theo tài liệu Cẩm nang CSKH, lần cuối ' + e(String(r.dongBo).slice(0, 16).replace(/^(\d{4})-(\d\d)-(\d\d)/, '$3/$2/$1')) + '.</p>' : '') +
     '<div class="hang" style="gap:8px;flex-wrap:wrap;margin-top:8px"><a class="nut nho phu" href="' + CSKH_LINK + '" target="_blank" rel="noopener" style="width:auto;text-decoration:none">📖 Mở Cẩm nang CSKH đầy đủ</a>' +
-    (r.sua ? '<button class="nut nho" data-csthem="1" style="width:auto">＋ Thêm nội dung</button>' : '') + '</div></div>';
+    (r.sua ? '<button class="nut nho" data-csthem="1" style="width:auto">＋ Thêm nội dung</button>' : '') + '</div></div>' +
+    '<div class="the" style="border:1px solid #C9A227"><b>💡 Gợi ý trả lời tin nhắn khách</b>' +
+    '<p class="muted" style="margin:4px 0 8px">Dán hoặc gõ tin nhắn khách hỏi trên fanpage, Zalo vào ô dưới. App chọn sẵn tối đa 3 câu trả lời trong Cẩm nang; bấm <b>📋 Copy</b>, sửa cho hợp khách rồi gửi.</p>' +
+    '<textarea id="csGy" rows="2" placeholder="VD: yến hũ giá sao shop, ship về Đà Nẵng bao nhiêu?">' + e(CSKH_GY) + '</textarea><div id="csGyKq"></div></div>';
   var nhom = {}, thuTu = [];
   ds.forEach(function (x) { var k = (q ? (r.nhom.filter(function (n) { return n[0] === x.nhom; })[0] || [0, ''])[1] + ' · ' : '') + (x.muc || 'Khác'); if (!nhom[k]) { nhom[k] = []; thuTu.push(k); } nhom[k].push(x); });
   h += thuTu.map(function (k, gi) {
     return '<div class="cs-muc"><h3>' + e(k) + '</h3>' + (nhom[k].length > 1 && nhom[k].every(function (x) { return x.loai === ''; }) && nhom[k][0].nhom !== 'traloi' ? '<button class="nut nho phu" data-csmuc="' + gi + '" style="width:auto;margin-left:auto;font-size:12px">📋 Copy cả mục</button>' : '') + '</div>' +
-      nhom[k].map(function (x) {
-        return '<div class="cs-the"><b>' + e(x.tieuDe) + '</b>' + (x.loai === 'si' ? '<span class="cs-nhan si">🔒 Chỉ gửi khách sỉ đã xác nhận</span>' : x.loai === 'noibo' ? '<span class="cs-nhan noibo">Nội bộ – không gửi khách</span>' : '') +
-          (x.loai === 'noibo' ? '<div class="cs-nd">' + cskhHien(x.noiDung) + '</div>' : '<div class="cs-nd cs-zalo">' + cskhHien(cskhDep(x)) + '</div>') +
-          '<div class="hang" style="gap:6px;flex-wrap:wrap"><button class="nut nho" data-cscopy="' + e(x.ma) + '" style="width:auto">📋 Copy</button>' +
-          (x.loai === 'noibo' ? '' : '<button class="nut nho phu" data-cshinh="' + e(x.ma) + '" style="width:auto">🖼 Gửi hình</button>') +
-          (r.sua ? '<button class="nut nho phu" data-cssua="' + e(x.ma) + '" style="width:auto">✎ Sửa</button><button class="nut nho phu" data-csan="' + e(x.ma) + '" style="width:auto;color:#C81E1E">🗑 Ẩn</button>' : '') +
-          (x.nguoi && x.nguoi.indexOf('Mẫu') !== 0 ? '<small class="muted" style="margin-left:auto">' + e(x.nguoi) + ' sửa ' + e(String(x.luc).slice(0, 10).split('-').reverse().join('/')) + '</small>' : '') + '</div></div>';
-      }).join('');
+      nhom[k].map(function (x) { return cskhThe(x, r.sua); }).join('');
   }).join('') || '<p class="muted">Không tìm thấy nội dung phù hợp.</p>';
   CSKH.nhomXem = thuTu.map(function (k) { return nhom[k]; });
   $('noiDung').innerHTML = h;
   $('csQ').oninput = function () { CSKH_Q = this.value; var vt = this.selectionStart; veCskh(); var o = $('csQ'); o.focus(); o.setSelectionRange(vt, vt); };
+  $('csGy').oninput = function () { CSKH_GY = this.value; cskhVeGy(); };
+  cskhVeGy();
 }
 function cskhTim(ma) { return CSKH.ds.filter(function (x) { return x.ma === ma; })[0]; }
 function cskhCopy(t) { copyChu(t); if (/\[[^\]]+\]/.test(t)) setTimeout(function () { bao('Đã copy. Nhớ thay chữ [trong ngoặc] bằng thông tin thật trước khi gửi khách.'); }, 1200); }
