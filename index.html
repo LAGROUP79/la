@@ -2329,7 +2329,7 @@ function goiYMau(tin, ds, toiDa) {
 }
 function cskhThe(x, sua) {
   var cl = x.loai === 'noibo' ? '' : cskhCachLam(x.noiDung);
-  return '<div class="cs-the"><b>' + e(x.tieuDe) + '</b>' + (x.loai === 'si' ? '<span class="cs-nhan si">🔒 Chỉ gửi khách sỉ đã xác nhận</span>' : x.loai === 'noibo' ? '<span class="cs-nhan noibo">Nội bộ – không gửi khách</span>' : '') +
+  return '<div class="cs-the"><b>' + toTuKhoa(x.tieuDe, CSKH_Q) + '</b>' + (x.loai === 'si' ? '<span class="cs-nhan si">🔒 Chỉ gửi khách sỉ đã xác nhận</span>' : x.loai === 'noibo' ? '<span class="cs-nhan noibo">Nội bộ – không gửi khách</span>' : '') +
     (x.loai === 'noibo' ? '<div class="cs-nd">' + cskhHien(x.noiDung) + '</div>' : '<div class="cs-nd cs-zalo">' + cskhHien(cskhDep(x)) + '</div>') +
     (cl ? '<p class="muted" style="margin:0 0 8px;font-size:12.5px;font-style:italic">🧭 ' + e(cl) + ' <b>(nội bộ, không nằm trong phần Copy)</b></p>' : '') +
     '<div class="hang" style="gap:6px;flex-wrap:wrap"><button class="nut nho" data-cscopy="' + e(x.ma) + '" style="width:auto">📋 Copy</button>' +
@@ -2438,10 +2438,27 @@ function cskhHinh(x, nut) {
     }, function () { hop.remove(); xong(); bao('Không tạo được hình, thử lại.', true); });
   }, function () { xong(); bao('Không tải được bộ tạo hình, kiểm tra mạng rồi thử lại.', true); });
 }
+var TK_TU = 'freeship|free ship|miễn phí ship|miễn phí vận chuyển|miễn ship|phí ship|COD|đặt cọc|cọc|chuyển khoản|bảo hành|đổi trả|hoàn tiền|giá sỉ|giá lẻ|combo|hạn sử dụng|bảo quản|VAT|tặng';
+function toTuKhoa(s, q) {
+  s = String(s == null ? '' : s); q = String(q || '').trim();
+  var C = '0-9A-Za-zÀ-ỹ', H = '(?![' + C + '])';
+  var re = new RegExp('(' + (q.length > 1 ? q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '\\u0000\\u0000') + ')|(^|[^' + C + '.,])(?:' +
+    '(\\d{1,3}(?:[.,]\\d{3})+(?![0-9])(?:\\s?(?:đồng|vnđ|đ)' + H + ')?|\\d+(?:[.,]\\d+)?\\s?(?:k|tr|triệu|nghìn|ngàn|đồng|đ)' + H + ')|' +
+    '(\\d+(?:[.,]\\d+)?(?:\\s?[-–]\\s?\\d+)?\\s?(?:hũ|thùng|hộp|lọ|gram|gr|g|kg|ml|ngày|giờ|tiếng|phút|tuần|tháng|năm|tuổi|vị|%)' + H + ')|' +
+    '((?:' + TK_TU + ')' + H + '))', 'gi');
+  var ra = '', i = 0, m;
+  while ((m = re.exec(s))) {
+    if (!m[0]) { re.lastIndex++; continue; }
+    if (m[1]) ra += e(s.slice(i, m.index)) + '<span class="tk-tim">' + e(m[1]) + '</span>';
+    else ra += e(s.slice(i, m.index + m[2].length)) + '<b class="tk-' + (m[3] ? 'gia' : m[4] ? 'so' : 'tu') + '">' + e(m[3] || m[4] || m[5]) + '</b>';
+    i = m.index + m[0].length;
+  }
+  return ra + e(s.slice(i));
+}
 function cskhHien(t) {
   return String(t || '').split('\n').map(function (l) {
     var nb = /^\((Lưu ý nội bộ|Nội bộ)/i.test(l.trim());
-    l = e(l).replace(/\[([^\]]+)\]/g, '<mark style="background:#FFE9A8;border-radius:3px;padding:0 2px">[$1]</mark>');
+    l = toTuKhoa(l, CSKH_Q).replace(/\[([^\]]+)\]/g, '<mark style="background:#FFE9A8;border-radius:3px;padding:0 2px">[$1]</mark>');
     return nb ? '<span class="muted" style="font-style:italic">' + l + '</span>' : l;
   }).join('<br>');
 }
@@ -2452,10 +2469,11 @@ function veCskh() {
   var h = quayLai() + '<h2 class="tieude">CSKH · Cẩm nang &amp; chính sách</h2>' +
     '<style>.cs-the{background:#fff;border:1px solid #E1ECE4;border-radius:12px;padding:12px 14px;margin-bottom:10px}.cs-the .cs-nd{white-space:normal;line-height:1.55;font-size:14.5px;margin:6px 0 8px}' +
     '.cs-zalo{background:#EEF6F0;border-radius:4px 14px 14px 14px;padding:10px 12px;max-width:560px}.cs-nhan{display:inline-block;font-size:11.5px;font-weight:600;border-radius:10px;padding:1px 8px;margin-left:6px}.cs-nhan.si{background:#FDEEE6;color:#A8461E}.cs-nhan.noibo{background:#ECEFF1;color:#5F7480}' +
-    '.cs-muc{display:flex;align-items:center;gap:8px;margin:16px 0 8px}.cs-muc h3{margin:0;font-size:15.5px;color:var(--xanh)}</style>' +
+    '.cs-muc{display:flex;align-items:center;gap:8px;margin:16px 0 8px}.cs-muc h3{margin:0;font-size:15.5px;color:var(--xanh)}.tk-gia{color:#C62828}.tk-so{color:#0B5CAD}.tk-tu{color:#B45309}.tk-tim{background:#FFD27A;border-radius:3px;padding:0 1px}</style>' +
     '<div class="the"><input id="csQ" value="' + e(CSKH_Q) + '" placeholder="🔎 Tìm nhanh: giá sỉ, vỡ hũ, chuyển khoản, bảo hành…">' +
     '<div class="tab2" style="margin-top:10px">' + r.nhom.map(function (n) { return '<button data-cstab="' + n[0] + '" class="' + (!q && CSKH_TAB === n[0] ? 'on' : '') + '">' + e(n[1]) + ' <small>' + (dem[n[0]] || 0) + '</small></button>'; }).join('') + '</div>' +
     '<p class="muted" style="margin:8px 0 0">Bấm <b>📋 Copy</b> rồi dán vào Zalo gửi khách. Chữ <mark style="background:#FFE9A8">[trong ngoặc]</mark> nhớ thay bằng thông tin thật trước khi gửi. Mục <span class="cs-nhan si" style="margin:0">🔒 Khách sỉ</span> chỉ gửi khách sỉ đã xác nhận, mục <span class="cs-nhan noibo" style="margin:0">Nội bộ</span> không gửi khách.</p>' +
+    '<p class="muted" style="margin:6px 0 0">Chữ tô màu để dễ tra: <b class="tk-gia">giá tiền</b> · <b class="tk-so">số lượng, thời gian</b> · <b class="tk-tu">từ khóa chính sách</b> · <span class="tk-tim">chữ đang tìm</span>. Màu chỉ hiện trong app, khi Copy vẫn là chữ thường.</p>' +
     (r.dongBo ? '<p class="muted" style="margin:6px 0 0;font-size:12.5px">🔄 Phần <b>Cẩm nang</b> và <b>Mẫu trả lời</b> tự cập nhật theo tài liệu Cẩm nang CSKH, lần cuối ' + e(String(r.dongBo).slice(0, 16).replace(/^(\d{4})-(\d\d)-(\d\d)/, '$3/$2/$1')) + '.</p>' : '') +
     '<div class="hang" style="gap:8px;flex-wrap:wrap;margin-top:8px"><a class="nut nho phu" href="' + CSKH_LINK + '" target="_blank" rel="noopener" style="width:auto;text-decoration:none">📖 Mở Cẩm nang CSKH đầy đủ</a>' +
     (r.sua ? '<button class="nut nho" data-csthem="1" style="width:auto">＋ Thêm nội dung</button>' : '') + '</div></div>' +

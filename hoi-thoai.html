@@ -137,6 +137,7 @@ header.dau .tt{font-size:12px;color:rgba(255,255,255,.85);margin-left:auto}
 #goiY button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:8px;padding:5px 8px;font-size:13px}
 #goiY button:hover{background:var(--hover)}
 #goiY button small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-gia{color:#D9482B}.tk-so{color:#2F7FD1}.tk-tu{color:#C27A0E}.tk-tim{background:#FFD27A;color:#1d1d1b;border-radius:3px;padding:0 1px}
 /* thông tin khách */
 .ttKhoi{padding:12px 14px;border-bottom:1px solid var(--line)}
 .ttKhoi h3{margin:0 0 6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
@@ -669,6 +670,25 @@ function goiYMau(tin, ds, toiDa) {
   kq.forEach(function (k) { if (ra.length < (toiDa || 3) && k.d >= kq[0].d * 0.6 && !ra.some(function (r) { return r.noiDung === k.x.noiDung; })) ra.push(k.x); });
   return ra;
 }
+// Tô màu từ khóa cho dễ tra (chị Lê 24/12/2026): giá tiền đỏ · số lượng, thời gian xanh · từ khóa chính sách cam · chữ đang tìm nền vàng.
+// Chép y toTuKhoa ở Index.html (mục CSKH) — sửa thì sửa cả hai nơi. Chỉ để hiển thị, chữ đưa vào ô soạn vẫn là chữ thường.
+var TK_TU = 'freeship|free ship|miễn phí ship|miễn phí vận chuyển|miễn ship|phí ship|COD|đặt cọc|cọc|chuyển khoản|bảo hành|đổi trả|hoàn tiền|giá sỉ|giá lẻ|combo|hạn sử dụng|bảo quản|VAT|tặng';
+function toTuKhoa(s, q) {
+  s = String(s == null ? '' : s); q = String(q || '').trim();
+  var C = '0-9A-Za-zÀ-ỹ', H = '(?![' + C + '])';
+  var re = new RegExp('(' + (q.length > 1 ? q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '\\u0000\\u0000') + ')|(^|[^' + C + '.,])(?:' +
+    '(\\d{1,3}(?:[.,]\\d{3})+(?![0-9])(?:\\s?(?:đồng|vnđ|đ)' + H + ')?|\\d+(?:[.,]\\d+)?\\s?(?:k|tr|triệu|nghìn|ngàn|đồng|đ)' + H + ')|' +
+    '(\\d+(?:[.,]\\d+)?(?:\\s?[-–]\\s?\\d+)?\\s?(?:hũ|thùng|hộp|lọ|gram|gr|g|kg|ml|ngày|giờ|tiếng|phút|tuần|tháng|năm|tuổi|vị|%)' + H + ')|' +
+    '((?:' + TK_TU + ')' + H + '))', 'gi');
+  var ra = '', i = 0, m;
+  while ((m = re.exec(s))) {
+    if (!m[0]) { re.lastIndex++; continue; }
+    if (m[1]) ra += e(s.slice(i, m.index)) + '<span class="tk-tim">' + e(m[1]) + '</span>';
+    else ra += e(s.slice(i, m.index + m[2].length)) + '<b class="tk-' + (m[3] ? 'gia' : m[4] ? 'so' : 'tu') + '">' + e(m[3] || m[4] || m[5]) + '</b>';
+    i = m.index + m[0].length;
+  }
+  return ra + e(s.slice(i));
+}
 // Tin để khớp: tin nhắn = các tin khách gửi sau câu trả lời gần nhất (đã trả lời rồi thì thôi); bình luận = bình luận đang chọn trả lời.
 function veGoiY() {
   const b = $('goiY'); if (!b || !MO || !V) return;
@@ -681,7 +701,7 @@ function veGoiY() {
   if (bl && !(TRA && TRA.rieng)) ds = ds.filter(m => !/\d{1,3}(\.\d{3})+\s?đ|\d+\s?k\b/i.test(m.noiDung));
   ds = ds.slice(0, 3);
   b.innerHTML = ds.length ? '<div class="gyTen">💡 Gợi ý trả lời theo Cẩm nang CSKH <small>· bấm để đưa vào ô soạn, sửa rồi mới gửi</small></div>' +
-    ds.map(m => '<button data-mau="' + e(V.mau.indexOf(m)) + '"><b>' + e(String(m.tieuDe).replace(/^Khách:\s*/, '')) + '</b><small>' + e(m.noiDung.slice(0, 140)) + '</small></button>').join('') : '';
+    ds.map(m => '<button data-mau="' + e(V.mau.indexOf(m)) + '"><b>' + toTuKhoa(String(m.tieuDe).replace(/^Khách:\s*/, '')) + '</b><small>' + toTuKhoa(m.noiDung.slice(0, 140)) + '</small></button>').join('') : '';
 }
 // mẫu trả lời (từ Cẩm nang CSKH: chỉ mẫu gửi khách được)
 function moMau(q) {
@@ -693,7 +713,7 @@ function moMau(q) {
     const t = $('mauTim').value.trim().toLowerCase(), nhom = {};
     (V.mau || []).filter(m => !t || (m.tieuDe + ' ' + m.noiDung).toLowerCase().indexOf(t) >= 0).forEach(m => (nhom[m.nhom] = nhom[m.nhom] || []).push(m));
     const ten = n => ((V.nhomMau || []).find(x => x[0] === n) || [0, n])[1];
-    $('mauDs').innerHTML = Object.keys(nhom).map(n => '<div class="nhomM">' + e(ten(n)) + '</div>' + nhom[n].map(m => '<button data-mau="' + e(V.mau.indexOf(m)) + '"><b>' + e(m.tieuDe) + '</b><small>' + e(m.noiDung.slice(0, 120)) + '</small></button>').join('')).join('') ||
+    $('mauDs').innerHTML = Object.keys(nhom).map(n => '<div class="nhomM">' + e(ten(n)) + '</div>' + nhom[n].map(m => '<button data-mau="' + e(V.mau.indexOf(m)) + '"><b>' + toTuKhoa(m.tieuDe, t) + '</b><small>' + toTuKhoa(m.noiDung.slice(0, 120), t) + '</small></button>').join('')).join('') ||
       '<div class="trong" style="padding:12px">' + ((V.mau || []).length ? 'Không có mẫu khớp.' : 'Chưa có mẫu. Mẫu lấy từ mục Cẩm nang CSKH trong app LA.') + '</div>';
   };
   $('mauTim').oninput = ve; ve();
