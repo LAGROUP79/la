@@ -2235,8 +2235,11 @@ function veKtt(r) {
   };
 }
 function napCskh() { goiDoc('cskhDuLieu', [TK], function (r) { (r.ds || []).forEach(function (x) { x.noiDung = wwwWeb(x.noiDung); x.tieuDe = wwwWeb(x.tieuDe); }); CSKH = r; veCskh(); }); }
-function cskhSach(t) { return String(t || '').split('\n').filter(function (l) { return !/^(\((Lưu ý nội bộ|Nội bộ)|Cách làm\s*:)/i.test(l.trim()); }).join('\n').trim(); }
-function cskhCachLam(t) { return String(t || '').split('\n').filter(function (l) { return /^Cách làm\s*:/i.test(l.trim()); }).join('\n').trim(); }
+// Dòng nội bộ trong mẫu: nhân viên đọc, KHÔNG nằm trong phần gửi khách (chị Lê 25/12/2026: trước đây "Cách làm (chị Lê chốt…):" lọt vào tin gửi khách).
+// CSKH_NB, cskhSach, cskhHoa, cskhMuc, cskhCau, cskhDep chép y sang web/hoi-thoai.html — sửa thì sửa cả hai nơi.
+var CSKH_NB = /^(\((Lưu ý nội bộ|Nội bộ|Ghi chú nội bộ)|(Lưu ý nội bộ|Nội bộ|Ghi chú nội bộ)\s*:|Cách làm\s*[:(]|Gợi ý upsell\s*:|Nếu khách là đại lý, nói thêm|Khi khách gửi lời chúc\s*:|Bản chụp các giấy tờ lưu|Không chê thương hiệu khác|Nhà có bé: gợi ý thêm)/i;
+function cskhSach(t) { return String(t || '').split('\n').filter(function (l) { return !CSKH_NB.test(l.trim()); }).join('\n').replace(/^\s*Nhân viên trả lời\s*:\s*/i, '').replace(/\s*Kiểm tra địa bàn đại lý trước khi chốt\.?/i, '').trim(); }
+function cskhCachLam(t) { return String(t || '').split('\n').filter(function (l) { return CSKH_NB.test(l.trim()); }).join('\n').trim(); }
 var CSKH_GY = '';
 var GY_BO = ' la co khong ko k a ah u nha nhe voi cho minh em chi anh toi shop ad oi da vang the nao sao gi nay kia do thi ma va hay hoac duoc dc roi nua ben ban cua de ve hoi muon can xin giup ne yen lanest khach ';
 var GY_Y = [
@@ -2353,12 +2356,12 @@ function cskhMuc(s) { s = cskhHoa(s.replace(/[.;,]\s*$/, '')); if (/\d[\d.]*đ/.
 function cskhCau(s, cuoi) {
   var ra = [], phu = [], ngoac = [];
   s = s.replace(/\[[^\]]*\]/g, function (m0) { ngoac.push(m0); return '\u0002' + (ngoac.length - 1) + '\u0002'; });
-  var tra = function (v) { return v.replace(/\u0002(\d+)\u0002/g, function (m0, k) { return ngoac[+k]; }); };
-  s = s.replace(/\s*\(([^()]*,[^()]*)\)/g, function (m0, nd) { phu.push(nd); return ''; });
+  var tra = function (v) { for (var i = 0; i < 3 && v.indexOf('\u0002') >= 0; i++) v = v.replace(/\u0002(\d+)\u0002/g, function (m0, k) { return ngoac[+k]; }); return v; };
+  s = s.replace(/(\s*)\(([^()]*,[^()]*)\)/g, function (m0, cach, nd) { if (/tặng/i.test(nd)) { phu.push(nd); return ''; } ngoac.push('(' + nd + ')'); return cach + '\u0002' + (ngoac.length - 1) + '\u0002'; });
   var ketQua = function (dau, ds, duoi) {
     if (dau) ra.push(tra(cskhHoa(dau)) + ':');
-    ds.forEach(function (p) { ra.push('▪️ ' + tra(cskhMuc(p))); });
-    if (duoi) ra.push(tra(cskhHoa(duoi)));
+    ds.forEach(function (p, i) { ra.push('▪️ ' + tra(cskhMuc(i === ds.length - 1 ? p.replace(/\s+(ạ|nha|nhé)\s*[.!]?\s*$/, '') : p))); });
+    if (duoi) ra.push('', tra(cskhHoa(duoi)));
     phu.forEach(function (p) { ra.push((/tặng/i.test(p) ? '🎁 ' : '📌 ') + tra(cskhHoa(p))); });
     return ra;
   };
@@ -2375,7 +2378,12 @@ function cskhCau(s, cuoi) {
     var than = m[2], ds = [];
     if (/;\s+/.test(than)) ds = than.split(/;\s+(?:hoặc\s+)?/);
     else if (/\s+và\s+/.test(than) && than.split(/\s+và\s+/).every(function (p) { return /\d/.test(p); })) ds = than.split(/\s+và\s+/);
-    else if (than.split(/,\s+/).length >= 3 && than.split(/,\s+/).every(function (p) { return p.length <= 48; })) ds = than.split(/,\s+(?:và\s+)?/);
+    else if (than.split(/,\s+/).length >= 3 && than.split(/,\s+/).every(function (p) { return p.length <= 48; }) &&
+      !/(^|[\s,])(xã|phường|tỉnh|thành phố|TP)\s/i.test(than) && !/,\s+(nhưng|nên|thì|tính ra|để|vì)\s/i.test(than)) {
+      ds = than.split(/,\s+(?:và\s+)?/);
+      var cuoiDs = ds[ds.length - 1].split(/\s+và\s+/);
+      if (cuoiDs.length === 2 && !ds.slice(0, -1).some(function (p) { return /\svà\s/.test(p); })) ds = ds.slice(0, -1).concat(cuoiDs);
+    }
     if (ds.length >= 2) return ketQua(m[1], ds, '');
   }
   if (!m && (s.match(/\s·\s/g) || []).length >= 2) { s.split(/\s·\s/).forEach(function (p) { ra.push(tra(cskhHoa(p.replace(/[.]\s{0,3}$/, '')))); }); return ra; }
@@ -2384,15 +2392,19 @@ function cskhCau(s, cuoi) {
   return ra;
 }
 function cskhDep(x) {
-  var t = cskhSach(x.noiDung), khoi = [], laTL = x.nhom === 'traloi';
+  var t = cskhSach(x.noiDung).replace(/(^|\n)Dạ,\s+/g, '$1Dạ '), khoi = [], laTL = x.nhom === 'traloi';
   t.split(/\n+/).forEach(function (l) {
     l = l.trim(); if (!l) return;
     var m;
+    if ((m = l.match(/^•\s*(.+?): Giá sỉ \(đ\/hũ\) ([\d.]+) · Thành tiền \(đ\) ([\d.]+) · Ship \(đ\) ([\d.]+) · Tổng thanh toán \(đ\) ([\d.]+) · Tiền lời \(đ\) ([\d.]+)$/))) {
+      khoi.push(['nhom', '▪️ ' + m[1] + ': ' + m[2] + 'đ/hũ\n   Tiền hàng ' + m[3] + 'đ + ship ' + m[4] + 'đ = ' + m[5] + 'đ\n   Bán đúng giá lẻ, lời khoảng ' + m[6] + 'đ']); return;
+    }
+    if (/^([0-9]\uFE0F?\u20E3|🔟)/.test(l)) { khoi.push(['ds', l]); return; }
     if (/^•\s{0,5}/.test(l)) { khoi.push(['ds', '▪️ ' + cskhMuc(l.replace(/^•\s{0,5}/, ''))]); return; }
     if ((m = l.match(/^(\d{1,2})\.\s+(.*)$/))) { khoi.push(['ds', (CSKH_SO[+m[1]] || m[1] + '.') + ' ' + m[2]]); return; }
     if (/^[☐☑]/.test(l)) { khoi.push(['ds', l]); return; }
     if (l === l.toUpperCase() && /[A-ZĐ]/.test(l) && l.length < 80) { khoi.push(['tieu', '🌿 ' + l]); return; }
-    var cau = l.replace(/([.?!])\s+(?=[A-ZĐÀ-Ỹ"(])/g, '$1\u0001').split('\u0001');
+    var cau = l.replace(/([.?!]|🙏|🥰|💚|💛|😊)\s+(?=[A-ZĐÀ-Ỹ"(])/g, '$1\u0001').split('\u0001');
     cau.forEach(function (c, i) {
       var r = cskhCau(c, i === cau.length - 1);
       if (/^(Dạ|Chào|Em chào)/i.test(c) && i === 0 && cau.length > 1) { khoi.push(['chao', r.join('\n')]); return; }
